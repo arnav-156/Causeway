@@ -1,0 +1,517 @@
+{
+  "graph": "requirements",
+  "version": 2,
+  "description": "Goals, requirements and constraints. Scope comes from the abstract (DEC-004); report-only ideas live in the context registry as proposals.",
+  "nodes": [
+    {
+      "id": "GOAL-what-changed",
+      "type": "goal",
+      "label": "Answer: what changed?",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "GOAL-which-agent",
+      "type": "goal",
+      "label": "Answer: which agent changed it?",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "GOAL-undo-selectively",
+      "type": "goal",
+      "label": "Undo the damage without losing what other agents got right",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "GOAL-no-tainted-effects",
+      "type": "goal",
+      "label": "Irreversible actions never execute on tainted inputs",
+      "status": "accepted",
+      "evidence": [
+        "FACT-005"
+      ]
+    },
+    {
+      "id": "GOAL-measured",
+      "type": "goal",
+      "label": "Show results with measured numbers against baselines, misses reported plainly",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "REQ-001",
+      "type": "requirement",
+      "label": "Run as a gateway in front of an unmodified agent network",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001",
+        "FACT-003"
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "requirement",
+      "label": "Intercept every tool call (MCP) and every inter-agent message (bus)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "type": "requirement",
+      "label": "Hash-chained provenance log: agent, read set, write set, pre-image per event",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001",
+        "CLM-008"
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "type": "requirement",
+      "label": "Detector: state rules (e.g. bank field changes only with verified ticket)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "type": "requirement",
+      "label": "Detector: per-agent spending limits",
+      "status": "accepted",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "REQ-006",
+      "type": "requirement",
+      "label": "Detector: taint check on arguments derived from untrusted documents",
+      "status": "accepted",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "REQ-007",
+      "type": "requirement",
+      "label": "Causal graph with forward closure from the first bad write",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001",
+        "CLM-012"
+      ]
+    },
+    {
+      "id": "REQ-008",
+      "type": "requirement",
+      "label": "Undo planner: mark restore / re-run / keep, show dry run before applying; leave work off the path alone",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "REQ-009",
+      "type": "requirement",
+      "label": "Escrow irreversible actions; auto-release only when inputs untainted and rules pass",
+      "status": "accepted",
+      "evidence": [
+        "FACT-005"
+      ]
+    },
+    {
+      "id": "REQ-010",
+      "type": "requirement",
+      "label": "Containment: revoke the faulty agent's access so it cannot act again",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "REQ-011",
+      "type": "requirement",
+      "label": "Signed incident record verifiable offline",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "REQ-012",
+      "type": "requirement",
+      "label": "Reference network of four agents (intake, records, payments, reporting) on an existing framework",
+      "status": "accepted",
+      "evidence": [
+        "FACT-003"
+      ]
+    },
+    {
+      "id": "REQ-013",
+      "type": "requirement",
+      "label": "End-to-end incident: injected invoice instruction -> bank change -> payment, caught, traced, undone",
+      "status": "accepted",
+      "evidence": [
+        "FACT-002"
+      ]
+    },
+    {
+      "id": "REQ-014",
+      "type": "requirement",
+      "label": "Fault injector: corrupted records, overspending, injected documents, plus teammate-written unseen faults",
+      "status": "accepted",
+      "evidence": [
+        "FACT-002"
+      ]
+    },
+    {
+      "id": "REQ-015",
+      "type": "requirement",
+      "label": "Compare against no gateway, kill-all-and-restore, culprit-only revert",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "REQ-016",
+      "type": "requirement",
+      "label": "Measure time to detect/attribute/contain, residual damage, honest work lost",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "REQ-017",
+      "type": "requirement",
+      "label": "Report cases the detectors miss",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "CST-no-agent-modification",
+      "type": "constraint",
+      "label": "No Causeway-specific code inside the agents",
+      "status": "accepted",
+      "evidence": [
+        "FACT-003"
+      ]
+    },
+    {
+      "id": "CST-no-model-in-detectors",
+      "type": "constraint",
+      "label": "Detectors run without calling a model",
+      "status": "accepted",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "REQ-018",
+      "type": "requirement",
+      "label": "Rest of the network keeps working while the fault is caught, traced and contained",
+      "status": "accepted",
+      "evidence": [
+        "FACT-010"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "GOAL-what-changed",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "GOAL-which-agent",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "GOAL-undo-selectively",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "GOAL-no-tainted-effects",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "GOAL-measured",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-001",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-002",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-003",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-004",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-005",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-006",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-007",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-008",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-009",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-010",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-011",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-012",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-013",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-014",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-015",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-016",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-017",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "CST-no-agent-modification",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "CST-no-model-in-detectors",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-002",
+      "target": "GOAL-what-changed",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-003",
+      "target": "GOAL-what-changed",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-003",
+      "target": "GOAL-which-agent",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-004",
+      "target": "GOAL-which-agent",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-005",
+      "target": "GOAL-which-agent",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-006",
+      "target": "GOAL-which-agent",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-007",
+      "target": "GOAL-undo-selectively",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-008",
+      "target": "GOAL-undo-selectively",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-010",
+      "target": "GOAL-undo-selectively",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-011",
+      "target": "GOAL-what-changed",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-009",
+      "target": "GOAL-no-tainted-effects",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-013",
+      "target": "GOAL-undo-selectively",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-014",
+      "target": "GOAL-measured",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-015",
+      "target": "GOAL-measured",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-016",
+      "target": "GOAL-measured",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-017",
+      "target": "GOAL-measured",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-001",
+      "target": "GOAL-undo-selectively",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-012",
+      "target": "REQ-001",
+      "relation": "refines"
+    },
+    {
+      "source": "CST-no-agent-modification",
+      "target": "REQ-001",
+      "relation": "constrains"
+    },
+    {
+      "source": "CST-no-agent-modification",
+      "target": "REQ-012",
+      "relation": "constrains"
+    },
+    {
+      "source": "CST-no-model-in-detectors",
+      "target": "REQ-004",
+      "relation": "constrains"
+    },
+    {
+      "source": "CST-no-model-in-detectors",
+      "target": "REQ-005",
+      "relation": "constrains"
+    },
+    {
+      "source": "CST-no-model-in-detectors",
+      "target": "REQ-006",
+      "relation": "constrains"
+    },
+    {
+      "source": "REQ-016",
+      "target": "MET-mttd",
+      "relation": "measured_by"
+    },
+    {
+      "source": "REQ-016",
+      "target": "MET-mtta",
+      "relation": "measured_by"
+    },
+    {
+      "source": "REQ-016",
+      "target": "MET-mttc",
+      "relation": "measured_by"
+    },
+    {
+      "source": "REQ-016",
+      "target": "MET-residual",
+      "relation": "measured_by"
+    },
+    {
+      "source": "REQ-016",
+      "target": "MET-collateral",
+      "relation": "measured_by"
+    },
+    {
+      "source": "GOAL-no-tainted-effects",
+      "target": "MET-tainted-released",
+      "relation": "measured_by"
+    },
+    {
+      "source": "REQ-018",
+      "target": "SRC-abstract",
+      "relation": "derived_from"
+    },
+    {
+      "source": "REQ-018",
+      "target": "GOAL-undo-selectively",
+      "relation": "refines"
+    },
+    {
+      "source": "REQ-018",
+      "target": "MET-collateral",
+      "relation": "measured_by"
+    }
+  ]
+}

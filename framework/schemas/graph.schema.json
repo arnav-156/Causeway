@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Causeway framework graph (shared by all five graphs)",
+  "type": "object",
+  "required": ["graph", "version", "description", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "graph": {"enum": ["knowledge", "requirements", "architecture", "dependency", "execution"]},
+    "version": {"type": "integer", "minimum": 1},
+    "description": {"type": "string"},
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "label", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z]+-[A-Za-z0-9_.-]+$"},
+          "type": {"type": "string"},
+          "label": {"type": "string", "minLength": 1},
+          "status": {"type": "string"},
+          "description": {"type": "string"},
+          "evidence": {"type": "array", "items": {"type": "string"}, "description": "Context registry ids (EV-/CLM-/FACT-/DEC-/VER-...) supporting this node."},
+          "paths": {"type": "array", "items": {"type": "string"}, "description": "Repo-relative files/dirs realising this node (used by reconcile)."},
+          "attrs": {"type": "object"}
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "relation"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string"},
+          "target": {"type": "string"},
+          "relation": {"type": "string"},
+          "evidence": {"type": "array", "items": {"type": "string"}},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

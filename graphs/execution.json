@@ -1,0 +1,671 @@
+{
+  "graph": "execution",
+  "version": 4,
+  "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
+  "nodes": [
+    {
+      "id": "PH-0",
+      "type": "phase",
+      "label": "Framework initialisation",
+      "status": "active"
+    },
+    {
+      "id": "PH-1",
+      "type": "phase",
+      "label": "Network and gateway",
+      "status": "proposed",
+      "evidence": [
+        "FACT-002"
+      ]
+    },
+    {
+      "id": "PH-2",
+      "type": "phase",
+      "label": "Detection and undo",
+      "status": "proposed",
+      "evidence": [
+        "FACT-002"
+      ]
+    },
+    {
+      "id": "PH-3",
+      "type": "phase",
+      "label": "Fault drills and measurement",
+      "status": "proposed",
+      "evidence": [
+        "FACT-002"
+      ]
+    },
+    {
+      "id": "TASK-000",
+      "type": "task",
+      "label": "Initialise Claude Code context/graph framework",
+      "status": "done",
+      "paths": [
+        "CLAUDE.md",
+        ".gitignore",
+        ".claude/settings.json",
+        ".claude/hooks/fw_hook.py",
+        ".claude/rules/context-graph-editing.md",
+        ".claude/rules/evidence.md",
+        ".claude/rules/python.md",
+        ".claude/agents/context-engineer.md",
+        ".claude/agents/graph-engineer.md",
+        ".claude/agents/implementation-engineer.md",
+        ".claude/agents/independent-auditor.md",
+        ".claude/agents/research-analyst.md",
+        ".claude/agents/system-architect.md",
+        ".claude/agents/test-engineer.md",
+        ".claude/skills/context-sync/SKILL.md",
+        ".claude/skills/graph-validation/SKILL.md",
+        ".claude/skills/impact-analysis/SKILL.md",
+        ".claude/skills/project-audit/SKILL.md",
+        ".claude/skills/project-discovery/SKILL.md",
+        ".claude/skills/task-execution/SKILL.md",
+        "framework/requirements.txt",
+        "framework/tools/fw.py",
+        "framework/schemas/graph.schema.json",
+        "framework/schemas/context.schema.json",
+        "framework/schemas/state.schema.json",
+        "framework/schemas/relations.json",
+        "tests/test_framework.py",
+        "docs/INIT_REPORT.md"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-001",
+          "VER-003",
+          "VER-004",
+          "VER-005"
+        ]
+      }
+    },
+    {
+      "id": "TASK-101",
+      "type": "task",
+      "label": "Decide implementation language and reference-network agent framework",
+      "status": "pending",
+      "evidence": [
+        "ASM-001",
+        "ASM-002"
+      ],
+      "attrs": {
+        "needs": "team decision"
+      }
+    },
+    {
+      "id": "TASK-102",
+      "type": "task",
+      "label": "Build four-agent reference network (no Causeway code inside)",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-103",
+      "type": "task",
+      "label": "Versioned state store with pre-images",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-104",
+      "type": "task",
+      "label": "MCP proxy with agent identity",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-105",
+      "type": "task",
+      "label": "Message-bus proxy",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-106",
+      "type": "task",
+      "label": "Hash-chained provenance log with read/write sets",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-107",
+      "type": "task",
+      "label": "Leases and revocation (containment)",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-201",
+      "type": "task",
+      "label": "State-rule detector",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-202",
+      "type": "task",
+      "label": "Spending-limit detector",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-203",
+      "type": "task",
+      "label": "Untrusted-span taint detector",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-204",
+      "type": "task",
+      "label": "Causal graph and taint closure",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-205",
+      "type": "task",
+      "label": "Dry-run undo planner and apply/re-run",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-206",
+      "type": "task",
+      "label": "Escrow queue with automatic release",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-207",
+      "type": "task",
+      "label": "Signed receipts and offline verify",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-208",
+      "type": "task",
+      "label": "End-to-end incident: injected invoice -> bank change -> payment",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-301",
+      "type": "task",
+      "label": "Fault injector including teammate-written unseen faults",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-302",
+      "type": "task",
+      "label": "Baselines and metric scoring",
+      "status": "pending"
+    },
+    {
+      "id": "TASK-303",
+      "type": "task",
+      "label": "Results write-up including detector misses",
+      "status": "pending"
+    }
+  ],
+  "edges": [
+    {
+      "source": "PH-0",
+      "target": "PH-1",
+      "relation": "precedes"
+    },
+    {
+      "source": "PH-1",
+      "target": "PH-2",
+      "relation": "precedes"
+    },
+    {
+      "source": "PH-2",
+      "target": "PH-3",
+      "relation": "precedes"
+    },
+    {
+      "source": "TASK-000",
+      "target": "PH-0",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-000",
+      "target": "DEP-networkx",
+      "relation": "uses"
+    },
+    {
+      "source": "TASK-000",
+      "target": "DEP-jsonschema",
+      "relation": "uses"
+    },
+    {
+      "source": "TASK-000",
+      "target": "DEP-pytest",
+      "relation": "uses"
+    },
+    {
+      "source": "TASK-101",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-102",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-103",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-104",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-105",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-106",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-107",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-201",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-202",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-203",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-204",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-205",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-206",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-207",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-208",
+      "target": "PH-2",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-301",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-302",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-303",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-101",
+      "target": "TASK-000",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-102",
+      "target": "TASK-101",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-103",
+      "target": "TASK-101",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-104",
+      "target": "TASK-101",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-104",
+      "target": "TASK-103",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-105",
+      "target": "TASK-101",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-106",
+      "target": "TASK-103",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-107",
+      "target": "TASK-104",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-201",
+      "target": "TASK-106",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-202",
+      "target": "TASK-106",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-203",
+      "target": "TASK-106",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-204",
+      "target": "TASK-106",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-205",
+      "target": "TASK-204",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-206",
+      "target": "TASK-201",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-206",
+      "target": "TASK-203",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-207",
+      "target": "TASK-106",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-102",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-105",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-107",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-202",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-205",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-206",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-208",
+      "target": "TASK-207",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-301",
+      "target": "TASK-102",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-302",
+      "target": "TASK-208",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-302",
+      "target": "TASK-301",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-303",
+      "target": "TASK-302",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-102",
+      "target": "COMP-reference-network",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-103",
+      "target": "COMP-state-store",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-104",
+      "target": "COMP-mcp-proxy",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-104",
+      "target": "IF-mcp",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-105",
+      "target": "COMP-message-bus",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-105",
+      "target": "IF-bus",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-106",
+      "target": "COMP-provenance-log",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-107",
+      "target": "COMP-lease-manager",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-201",
+      "target": "COMP-detector-invariants",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-202",
+      "target": "COMP-detector-spend",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-203",
+      "target": "COMP-detector-taint",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-204",
+      "target": "COMP-causal-graph",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-205",
+      "target": "COMP-undo-planner",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-206",
+      "target": "COMP-escrow",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-207",
+      "target": "COMP-receipts",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-208",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-301",
+      "target": "COMP-fault-injector",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-302",
+      "target": "COMP-eval-harness",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-102",
+      "target": "REQ-012",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-104",
+      "target": "REQ-002",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-105",
+      "target": "REQ-002",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-106",
+      "target": "REQ-003",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-107",
+      "target": "REQ-010",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-201",
+      "target": "REQ-004",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-202",
+      "target": "REQ-005",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-203",
+      "target": "REQ-006",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-204",
+      "target": "REQ-007",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-205",
+      "target": "REQ-008",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-206",
+      "target": "REQ-009",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-207",
+      "target": "REQ-011",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-208",
+      "target": "REQ-001",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-208",
+      "target": "REQ-013",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-208",
+      "target": "CST-no-agent-modification",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-301",
+      "target": "REQ-014",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-302",
+      "target": "REQ-015",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-302",
+      "target": "REQ-016",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-303",
+      "target": "REQ-017",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-303",
+      "target": "GOAL-measured",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-201",
+      "target": "CST-no-model-in-detectors",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-202",
+      "target": "CST-no-model-in-detectors",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-203",
+      "target": "CST-no-model-in-detectors",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-208",
+      "target": "REQ-018",
+      "relation": "verifies"
+    }
+  ]
+}

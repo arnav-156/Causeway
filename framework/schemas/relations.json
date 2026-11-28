@@ -1,0 +1,48 @@
+{
+  "description": "Semantic vocabulary shared by all five graphs. Every node type and every relation used in graphs/*.json must be declared here. impact: which way a change propagates (forward = change to source affects target; reverse = change to target affects source; both; none).",
+  "node_types": {
+    "source":              {"graph": "knowledge",    "prefix": "SRC-",  "meaning": "A supplied project document or external reference, pinned by an EV- evidence record."},
+    "concept":             {"graph": "knowledge",    "prefix": "CON-",  "meaning": "A domain idea the project relies on (taint closure, escrow, ...)."},
+    "prior_art":           {"graph": "knowledge",    "prefix": "PA-",   "meaning": "An existing system or paper the project is compared against."},
+    "metric":              {"graph": "knowledge",    "prefix": "MET-",  "meaning": "A measurable quantity used for evaluation."},
+    "goal":                {"graph": "requirements", "prefix": "GOAL-", "meaning": "A top-level outcome the project must deliver."},
+    "requirement":         {"graph": "requirements", "prefix": "REQ-",  "meaning": "A specific, testable capability the system must have."},
+    "constraint":          {"graph": "requirements", "prefix": "CST-",  "meaning": "A limit on how requirements may be met (time, determinism, non-modification)."},
+    "component":           {"graph": "architecture", "prefix": "COMP-", "meaning": "A buildable part of the system."},
+    "interface":           {"graph": "architecture", "prefix": "IF-",   "meaning": "A boundary through which components or external agents interact."},
+    "external_dependency": {"graph": "dependency",   "prefix": "DEP-",  "meaning": "A third-party library, runtime or service."},
+    "phase":               {"graph": "execution",    "prefix": "PH-",   "meaning": "A development phase grouping tasks."},
+    "task":                {"graph": "execution",    "prefix": "TASK-", "meaning": "A unit of development work; the execution graph is the task registry."}
+  },
+  "relations": {
+    "derived_from":  {"from": ["goal", "requirement", "constraint"], "to": ["source"], "acyclic": true, "impact": "reverse", "meaning": "The item originates from statements in the source document."},
+    "refines":       {"from": ["requirement"], "to": ["goal", "requirement"], "acyclic": true, "impact": "reverse", "meaning": "The requirement is a more specific part of the target goal/requirement."},
+    "constrains":    {"from": ["constraint"], "to": ["requirement", "component", "task"], "acyclic": false, "impact": "forward", "meaning": "The constraint limits how the target may be realised."},
+    "measured_by":   {"from": ["goal", "requirement"], "to": ["metric"], "acyclic": false, "impact": "reverse", "meaning": "Achievement of the item is quantified by the metric."},
+    "asserted_by":   {"from": ["concept", "prior_art", "metric"], "to": ["source"], "acyclic": false, "impact": "reverse", "meaning": "The source document states or describes this item."},
+    "prior_art_for": {"from": ["prior_art"], "to": ["concept"], "acyclic": false, "impact": "forward", "meaning": "The prior art already covers part of the concept; differentiation must account for it."},
+    "part_of":       {"from": ["concept"], "to": ["concept"], "acyclic": true, "impact": "both", "meaning": "The concept is a sub-part of the target concept."},
+    "realises":      {"from": ["component"], "to": ["concept"], "acyclic": false, "impact": "reverse", "meaning": "The component is the implementation of the concept."},
+    "contains":      {"from": ["component"], "to": ["component", "interface"], "acyclic": true, "impact": "reverse", "meaning": "The target is a sub-part of the source component (a change to a part affects its container, not its siblings)."},
+    "exposes":       {"from": ["component"], "to": ["interface"], "acyclic": false, "impact": "both", "meaning": "The component provides the interface."},
+    "flows_to":      {"from": ["component", "interface"], "to": ["component", "interface"], "acyclic": false, "impact": "forward", "meaning": "Runtime data/events move from source to target (feedback loops allowed)."},
+    "satisfies":     {"from": ["component"], "to": ["requirement", "constraint"], "acyclic": false, "impact": "both", "meaning": "The component is responsible for meeting the requirement."},
+    "depends_on":    {"from": ["component"], "to": ["component"], "acyclic": true, "impact": "reverse", "meaning": "The source component cannot work without the target component (build/runtime dependency)."},
+    "uses":          {"from": ["component", "task"], "to": ["external_dependency"], "acyclic": false, "impact": "reverse", "meaning": "The source requires the external dependency."},
+    "requires":      {"from": ["external_dependency"], "to": ["external_dependency"], "acyclic": true, "impact": "reverse", "meaning": "Transitive dependency between external packages."},
+    "in_phase":      {"from": ["task"], "to": ["phase"], "acyclic": false, "impact": "none", "meaning": "The task belongs to the phase."},
+    "precedes":      {"from": ["phase"], "to": ["phase"], "acyclic": true, "impact": "forward", "meaning": "The source phase must finish before the target phase starts."},
+    "blocked_by":    {"from": ["task"], "to": ["task"], "acyclic": true, "impact": "reverse", "meaning": "The source task cannot start until the target task is done."},
+    "implements":    {"from": ["task"], "to": ["component", "interface"], "acyclic": false, "impact": "both", "meaning": "The task builds or changes the target."},
+    "verifies":      {"from": ["task"], "to": ["requirement", "goal", "constraint"], "acyclic": false, "impact": "reverse", "meaning": "The task produces evidence that the target is met."}
+  },
+  "statuses": {
+    "task": ["pending", "in_progress", "blocked", "failed", "done"],
+    "default": ["proposed", "accepted", "implemented", "verified", "deprecated", "active", "external"]
+  },
+  "orphan_ok_types": [],
+  "reconcile": {
+    "scan_dirs": ["src", "tests", "framework", ".claude"],
+    "ignore": ["__pycache__", ".pyc", ".tmp"]
+  }
+}

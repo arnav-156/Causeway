@@ -1,0 +1,613 @@
+{
+  "graph": "architecture",
+  "version": 2,
+  "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
+  "nodes": [
+    {
+      "id": "COMP-gateway",
+      "type": "component",
+      "label": "Causeway gateway (container)",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "COMP-mcp-proxy",
+      "type": "component",
+      "label": "MCP proxy stamping agent identity on every tool call",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "COMP-message-bus",
+      "type": "component",
+      "label": "Message-bus proxy for inter-agent messages",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "COMP-state-store",
+      "type": "component",
+      "label": "Versioned state store returning pre-images",
+      "status": "proposed",
+      "evidence": [
+        "CLM-012"
+      ]
+    },
+    {
+      "id": "COMP-provenance-log",
+      "type": "component",
+      "label": "Hash-chained provenance log",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001",
+        "CLM-008"
+      ]
+    },
+    {
+      "id": "COMP-lease-manager",
+      "type": "component",
+      "label": "Per-agent leases; revocation for containment",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "COMP-detector-invariants",
+      "type": "component",
+      "label": "State-rule detector",
+      "status": "proposed",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "COMP-detector-spend",
+      "type": "component",
+      "label": "Per-agent spending-limit detector",
+      "status": "proposed",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "COMP-detector-taint",
+      "type": "component",
+      "label": "Untrusted-span taint detector",
+      "status": "proposed",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "COMP-causal-graph",
+      "type": "component",
+      "label": "Causal graph and taint closure",
+      "status": "proposed",
+      "evidence": [
+        "CLM-012"
+      ]
+    },
+    {
+      "id": "COMP-undo-planner",
+      "type": "component",
+      "label": "Dry-run undo planner and applier (restore / re-run / keep / conflict)",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001",
+        "CLM-012"
+      ]
+    },
+    {
+      "id": "COMP-escrow",
+      "type": "component",
+      "label": "Escrow queue with automatic conditional release",
+      "status": "proposed",
+      "evidence": [
+        "FACT-005"
+      ]
+    },
+    {
+      "id": "COMP-receipts",
+      "type": "component",
+      "label": "Signed incident receipts and offline verifier",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "COMP-reference-network",
+      "type": "component",
+      "label": "Reference network: intake, records, payments, reporting",
+      "status": "proposed",
+      "evidence": [
+        "FACT-003"
+      ]
+    },
+    {
+      "id": "COMP-fault-injector",
+      "type": "component",
+      "label": "Fault injector (corrupt record, overspend, injected document, unseen)",
+      "status": "proposed",
+      "evidence": [
+        "FACT-002"
+      ]
+    },
+    {
+      "id": "COMP-eval-harness",
+      "type": "component",
+      "label": "Baseline comparison and metric harness",
+      "status": "proposed",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "IF-mcp",
+      "type": "interface",
+      "label": "MCP tool-call boundary between agents and tool servers",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "IF-bus",
+      "type": "interface",
+      "label": "Shared message bus boundary between agents",
+      "status": "proposed",
+      "evidence": [
+        "FACT-001"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-mcp-proxy",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-message-bus",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-state-store",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-provenance-log",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-lease-manager",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-detector-invariants",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-detector-spend",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-detector-taint",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-causal-graph",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-undo-planner",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-escrow",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "COMP-receipts",
+      "relation": "contains"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "IF-mcp",
+      "relation": "exposes"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "IF-bus",
+      "relation": "exposes"
+    },
+    {
+      "source": "COMP-reference-network",
+      "target": "IF-mcp",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-reference-network",
+      "target": "IF-bus",
+      "relation": "flows_to"
+    },
+    {
+      "source": "IF-mcp",
+      "target": "COMP-mcp-proxy",
+      "relation": "flows_to"
+    },
+    {
+      "source": "IF-bus",
+      "target": "COMP-message-bus",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-provenance-log",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "COMP-provenance-log",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-detector-invariants",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-detector-spend",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-detector-taint",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-detector-invariants",
+      "target": "COMP-causal-graph",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-detector-spend",
+      "target": "COMP-causal-graph",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-detector-taint",
+      "target": "COMP-causal-graph",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-escrow",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-causal-graph",
+      "target": "COMP-undo-planner",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-causal-graph",
+      "target": "COMP-lease-manager",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "COMP-state-store",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "COMP-receipts",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-fault-injector",
+      "target": "COMP-reference-network",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-lease-manager",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "COMP-state-store",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "COMP-lease-manager",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-detector-invariants",
+      "target": "COMP-state-store",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-detector-invariants",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-detector-spend",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-detector-taint",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-causal-graph",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "COMP-causal-graph",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "COMP-state-store",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-escrow",
+      "target": "COMP-detector-taint",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-escrow",
+      "target": "COMP-detector-invariants",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-receipts",
+      "target": "COMP-provenance-log",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-fault-injector",
+      "target": "COMP-reference-network",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-eval-harness",
+      "target": "COMP-fault-injector",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-eval-harness",
+      "target": "COMP-gateway",
+      "relation": "depends_on"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "REQ-001",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "REQ-002",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "REQ-002",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "CST-no-agent-modification",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-provenance-log",
+      "target": "REQ-003",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-state-store",
+      "target": "REQ-003",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-detector-invariants",
+      "target": "REQ-004",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-detector-spend",
+      "target": "REQ-005",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-detector-taint",
+      "target": "REQ-006",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-detector-invariants",
+      "target": "CST-no-model-in-detectors",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-causal-graph",
+      "target": "REQ-007",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "REQ-008",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-escrow",
+      "target": "REQ-009",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-lease-manager",
+      "target": "REQ-010",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-receipts",
+      "target": "REQ-011",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-reference-network",
+      "target": "REQ-012",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "REQ-013",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-fault-injector",
+      "target": "REQ-014",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-eval-harness",
+      "target": "REQ-015",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-eval-harness",
+      "target": "REQ-016",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-eval-harness",
+      "target": "REQ-017",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-provenance-log",
+      "target": "CON-provenance",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-causal-graph",
+      "target": "CON-taint-closure",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "CON-selective-undo",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-escrow",
+      "target": "CON-escrow",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-detector-taint",
+      "target": "CON-injection-taint",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-lease-manager",
+      "target": "CON-containment",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-receipts",
+      "target": "CON-receipts",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-gateway",
+      "target": "CON-kill-switch",
+      "relation": "realises"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "DEP-mcp-sdk",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-state-store",
+      "target": "DEP-sqlite",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-causal-graph",
+      "target": "DEP-networkx",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-receipts",
+      "target": "DEP-cryptography",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-reference-network",
+      "target": "DEP-agent-framework",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-detector-spend",
+      "target": "CST-no-model-in-detectors",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-detector-taint",
+      "target": "CST-no-model-in-detectors",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-lease-manager",
+      "target": "REQ-018",
+      "relation": "satisfies"
+    },
+    {
+      "source": "COMP-undo-planner",
+      "target": "REQ-018",
+      "relation": "satisfies"
+    }
+  ]
+}

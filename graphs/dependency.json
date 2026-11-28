@@ -1,0 +1,130 @@
+{
+  "graph": "dependency",
+  "version": 2,
+  "description": "External dependencies. The full dependency view is this file plus depends_on/uses edges stored with their source nodes (architecture, execution). 'external' = installed and observed; 'proposed' = planned, not installed or not chosen.",
+  "nodes": [
+    {
+      "id": "DEP-python",
+      "type": "external_dependency",
+      "label": "Python 3.13",
+      "status": "external",
+      "evidence": [
+        "FACT-008"
+      ],
+      "attrs": {
+        "version": "3.13.5"
+      }
+    },
+    {
+      "id": "DEP-networkx",
+      "type": "external_dependency",
+      "label": "networkx",
+      "status": "external",
+      "evidence": [
+        "FACT-008"
+      ],
+      "attrs": {
+        "version": "3.6.1"
+      }
+    },
+    {
+      "id": "DEP-jsonschema",
+      "type": "external_dependency",
+      "label": "jsonschema",
+      "status": "external",
+      "evidence": [
+        "FACT-008"
+      ],
+      "attrs": {
+        "version": "4.26.0"
+      }
+    },
+    {
+      "id": "DEP-pytest",
+      "type": "external_dependency",
+      "label": "pytest",
+      "status": "external",
+      "evidence": [
+        "FACT-008"
+      ],
+      "attrs": {
+        "version": "8.4.2"
+      }
+    },
+    {
+      "id": "DEP-cryptography",
+      "type": "external_dependency",
+      "label": "cryptography (Ed25519 signing for receipts)",
+      "status": "external",
+      "evidence": [
+        "FACT-008"
+      ],
+      "attrs": {
+        "version": "42.0.5"
+      }
+    },
+    {
+      "id": "DEP-sqlite",
+      "type": "external_dependency",
+      "label": "sqlite3 (stdlib)",
+      "status": "external",
+      "evidence": [
+        "FACT-008"
+      ],
+      "attrs": {
+        "version": "3.49.1"
+      }
+    },
+    {
+      "id": "DEP-mcp-sdk",
+      "type": "external_dependency",
+      "label": "MCP Python SDK (not installed)",
+      "status": "proposed",
+      "evidence": [
+        "FACT-008",
+        "ASM-001"
+      ]
+    },
+    {
+      "id": "DEP-agent-framework",
+      "type": "external_dependency",
+      "label": "Off-the-shelf agent framework for the reference network (undecided)",
+      "status": "proposed",
+      "evidence": [
+        "ASM-002"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "DEP-networkx",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-jsonschema",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-pytest",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-cryptography",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-sqlite",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-mcp-sdk",
+      "target": "DEP-python",
+      "relation": "requires"
+    }
+  ]
+}

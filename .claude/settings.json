@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(python framework/tools/fw.py:*)",
+      "Bash(python -m pytest:*)"
+    ],
+    "deny": [
+      "Edit(docs/sources/**)",
+      "Write(docs/sources/**)",
+      "Edit(state/version_log.jsonl)",
+      "Write(state/version_log.jsonl)",
+      "Read(.env)",
+      "Read(.env.*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {"matcher": "startup|resume|clear|compact", "hooks": [
+        {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/fw_hook.py\" session-start", "timeout": 60}
+      ]}
+    ],
+    "PreToolUse": [
+      {"matcher": "Bash|PowerShell", "hooks": [
+        {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/fw_hook.py\" pre-bash", "timeout": 10}
+      ]},
+      {"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [
+        {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/fw_hook.py\" pre-edit", "timeout": 10}
+      ]}
+    ],
+    "PostToolUse": [
+      {"matcher": "Write|Edit|MultiEdit", "hooks": [
+        {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/fw_hook.py\" post-edit", "timeout": 60}
+      ]}
+    ],
+    "PreCompact": [
+      {"hooks": [
+        {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/fw_hook.py\" pre-compact", "timeout": 60}
+      ]}
+    ],
+    "Stop": [
+      {"hooks": [
+        {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/fw_hook.py\" stop", "timeout": 60}
+      ]}
+    ]
+  }
+}

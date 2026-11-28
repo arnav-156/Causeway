@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Causeway execution state",
+  "type": "object",
+  "required": ["schema_version", "project", "phase", "current_task", "context_version", "graph_versions", "git_ref", "task_summary", "updated_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"type": "string"},
+    "phase": {"type": "string", "pattern": "^PH-"},
+    "current_task": {"type": ["string", "null"]},
+    "context_version": {"type": "integer"},
+    "graph_versions": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "git_ref": {"type": ["string", "null"], "description": "HEAD sha, or null when no commits exist"},
+    "git_dirty": {"type": ["integer", "null"]},
+    "task_summary": {
+      "type": "object",
+      "required": ["pending", "in_progress", "blocked", "failed", "done"],
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    },
+    "last_check": {"type": ["object", "null"]},
+    "notes": {"type": "array", "items": {"type": "object"}},
+    "updated_at": {"type": "string"}
+  }
+}

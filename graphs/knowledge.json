@@ -1,0 +1,432 @@
+{
+  "graph": "knowledge",
+  "version": 2,
+  "description": "Domain knowledge: sources, concepts, prior art and evaluation metrics.",
+  "nodes": [
+    {
+      "id": "SRC-abstract",
+      "type": "source",
+      "label": "Causeway abstract (SEED 2026)",
+      "status": "active",
+      "evidence": [
+        "EV-001"
+      ]
+    },
+    {
+      "id": "SRC-report",
+      "type": "source",
+      "label": "SEED 2026 research and recommendation report",
+      "status": "active",
+      "evidence": [
+        "EV-002"
+      ]
+    },
+    {
+      "id": "CON-kill-switch",
+      "type": "concept",
+      "label": "Kill Switch brief: what changed, which agent, undo without losing others' work",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001",
+        "CLM-003"
+      ]
+    },
+    {
+      "id": "CON-provenance",
+      "type": "concept",
+      "label": "Deterministic provenance: hash-chained per-event read set, write set, pre-image",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001",
+        "CLM-008"
+      ]
+    },
+    {
+      "id": "CON-taint-closure",
+      "type": "concept",
+      "label": "Taint closure: forward traversal from first bad write through everything that read it",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001",
+        "CLM-012"
+      ]
+    },
+    {
+      "id": "CON-selective-undo",
+      "type": "concept",
+      "label": "Selective undo: restore / re-run / keep, dry run first",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "CON-escrow",
+      "type": "concept",
+      "label": "Escrow of irreversible effects with automatic conditional release",
+      "status": "accepted",
+      "evidence": [
+        "FACT-005"
+      ]
+    },
+    {
+      "id": "CON-injection-taint",
+      "type": "concept",
+      "label": "Taint from untrusted document spans (hidden instructions)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "CON-containment",
+      "type": "concept",
+      "label": "Containment: revoke the faulty agent's access (lease)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "CON-receipts",
+      "type": "concept",
+      "label": "Signed incident receipts verifiable offline",
+      "status": "accepted",
+      "evidence": [
+        "FACT-001"
+      ]
+    },
+    {
+      "id": "CON-observed-reversibility",
+      "type": "concept",
+      "label": "Classify tool reversibility from observation, not MCP annotations",
+      "status": "proposed",
+      "evidence": [
+        "CLM-007"
+      ]
+    },
+    {
+      "id": "PA-killswitch-rival",
+      "type": "prior_art",
+      "label": "aarav03nair/killswitch (SEED 2026 track 3)",
+      "status": "external",
+      "evidence": [
+        "CLM-005"
+      ]
+    },
+    {
+      "id": "PA-kairos",
+      "type": "prior_art",
+      "label": "Kairos: single-agent reference monitor",
+      "status": "external",
+      "evidence": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PA-atomix",
+      "type": "prior_art",
+      "label": "Atomix: runtime transactions for concurrent agents",
+      "status": "external",
+      "evidence": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PA-janus",
+      "type": "prior_art",
+      "label": "Janus: signed hash-chained evidence, single agent",
+      "status": "external",
+      "evidence": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PA-agentrewind",
+      "type": "prior_art",
+      "label": "AgentRewind: whole-state rewind",
+      "status": "external",
+      "evidence": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PA-flight-recorder",
+      "type": "prior_art",
+      "label": "Agent Flight Recorder: tamper-evident log, no rollback",
+      "status": "external",
+      "evidence": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PA-fides",
+      "type": "prior_art",
+      "label": "FIDES / CaMeL: planner-side information-flow control",
+      "status": "external",
+      "evidence": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PA-whowhen",
+      "type": "prior_art",
+      "label": "Who&When: LLM failure attribution benchmark",
+      "status": "external",
+      "evidence": [
+        "CLM-004"
+      ]
+    },
+    {
+      "id": "MET-mttd",
+      "type": "metric",
+      "label": "Time to detect",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "MET-mtta",
+      "type": "metric",
+      "label": "Time to attribute",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "MET-mttc",
+      "type": "metric",
+      "label": "Time to contain",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "MET-residual",
+      "type": "metric",
+      "label": "Residual damage (tainted state left behind)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "MET-collateral",
+      "type": "metric",
+      "label": "Collateral loss (honest work discarded)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "MET-tainted-released",
+      "type": "metric",
+      "label": "Tainted irreversible effects released (target 0)",
+      "status": "accepted",
+      "evidence": [
+        "FACT-005"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "CON-kill-switch",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-provenance",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-taint-closure",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-selective-undo",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-escrow",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-injection-taint",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-containment",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-receipts",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-observed-reversibility",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "CON-provenance",
+      "target": "CON-kill-switch",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-taint-closure",
+      "target": "CON-selective-undo",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-selective-undo",
+      "target": "CON-kill-switch",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-escrow",
+      "target": "CON-kill-switch",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-injection-taint",
+      "target": "CON-kill-switch",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-containment",
+      "target": "CON-kill-switch",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-receipts",
+      "target": "CON-kill-switch",
+      "relation": "part_of"
+    },
+    {
+      "source": "CON-observed-reversibility",
+      "target": "CON-escrow",
+      "relation": "part_of"
+    },
+    {
+      "source": "PA-killswitch-rival",
+      "target": "CON-kill-switch",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-kairos",
+      "target": "CON-escrow",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-atomix",
+      "target": "CON-selective-undo",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-janus",
+      "target": "CON-receipts",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-agentrewind",
+      "target": "CON-selective-undo",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-flight-recorder",
+      "target": "CON-provenance",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-fides",
+      "target": "CON-injection-taint",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-whowhen",
+      "target": "CON-provenance",
+      "relation": "prior_art_for"
+    },
+    {
+      "source": "PA-killswitch-rival",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-kairos",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-atomix",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-janus",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-agentrewind",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-flight-recorder",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-fides",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "PA-whowhen",
+      "target": "SRC-report",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "MET-mttd",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "MET-mtta",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "MET-mttc",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "MET-residual",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "MET-collateral",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    },
+    {
+      "source": "MET-tainted-released",
+      "target": "SRC-abstract",
+      "relation": "asserted_by"
+    }
+  ]
+}

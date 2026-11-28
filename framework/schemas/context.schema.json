@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Causeway context registry",
+  "type": "object",
+  "required": ["version", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "integer", "minimum": 1},
+    "description": {"type": "string"},
+    "items": {"type": "array", "items": {"$ref": "#/$defs/item"}}
+  },
+  "$defs": {
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string", "description": "EV- id of the evidence record"},
+        "locator": {"type": "string", "description": "page / section / line inside the source"},
+        "observed": {
+          "type": "object",
+          "required": ["command", "date"],
+          "properties": {"command": {"type": "string"}, "date": {"type": "string"}, "output": {"type": "string"}}
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "kind", "statement", "created"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^(EV|CLM|FACT|ASM|HYP|PROP|DEC|VER|CTR)-[0-9]{3,}$"},
+        "kind": {"enum": ["evidence", "claim", "fact", "assumption", "hypothesis", "proposal", "decision", "verified_outcome", "contradiction"]},
+        "statement": {"type": "string", "minLength": 1},
+        "status": {"type": "string"},
+        "created": {"type": "string"},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "refs": {"type": "array", "items": {"type": "string"}},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "subject": {"type": "string", "description": "Key for automatic contradiction detection"},
+        "value": {"description": "Value asserted for subject"},
+        "supersedes": {"type": "string"},
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "rationale": {"type": "string"},
+        "between": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "resolution": {"type": "string"},
+        "verification": {
+          "type": "object",
+          "required": ["command", "result", "date"],
+          "properties": {"command": {"type": "string"}, "result": {"type": "string"}, "date": {"type": "string"}, "artifact": {"type": "string"}}
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "evidence"}}}, "then": {"required": ["path", "sha256"]}},
+        {"if": {"properties": {"kind": {"const": "claim"}}}, "then": {"required": ["provenance"], "properties": {"provenance": {"required": ["source", "locator"]}}}},
+        {"if": {"properties": {"kind": {"const": "fact"}}}, "then": {"required": ["provenance"]}},
+        {"if": {"properties": {"kind": {"const": "assumption"}}}, "then": {"required": ["status"], "properties": {"status": {"enum": ["open", "validated", "rejected"]}}}},
+        {"if": {"properties": {"kind": {"const": "hypothesis"}}}, "then": {"required": ["status"], "properties": {"status": {"enum": ["open", "supported", "refuted"]}}}},
+        {"if": {"properties": {"kind": {"const": "proposal"}}}, "then": {"required": ["status"], "properties": {"status": {"enum": ["open", "accepted", "rejected"]}}}},
+        {"if": {"properties": {"kind": {"const": "decision"}}}, "then": {"required": ["status", "rationale"], "properties": {"status": {"enum": ["active", "superseded"]}}}},
+        {"if": {"properties": {"kind": {"const": "verified_outcome"}}}, "then": {"required": ["verification"]}},
+        {"if": {"properties": {"kind": {"const": "contradiction"}}}, "then": {"required": ["status", "between"], "properties": {"status": {"enum": ["open", "resolved"]}}}}
+      ]
+    }
+  }
+}

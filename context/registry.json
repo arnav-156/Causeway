@@ -1,0 +1,539 @@
+{
+  "version": 4,
+  "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
+  "items": [
+    {
+      "id": "EV-001",
+      "kind": "evidence",
+      "created": "2026-11-27",
+      "statement": "Causeway abstract submitted to SEED Hackathon 2026 (3 pages). Authoritative statement of project scope.",
+      "path": "docs/sources/causeway_abstract.pdf",
+      "sha256": "e756cb8202f2e6b869c47c0eea9f26160e2bcfe98ca54326d06caa229b32d796",
+      "tags": [
+        "authoritative",
+        "scope"
+      ]
+    },
+    {
+      "id": "EV-002",
+      "kind": "evidence",
+      "created": "2026-11-27",
+      "statement": "SEED Hackathon 2026 research, opportunity map and project recommendation report (18 pages, image-only PDF). Secondary research; its external citations are not independently verified.",
+      "path": "docs/sources/causeway_research_report.pdf",
+      "sha256": "ae1b4d18136edb9df38b29c0a5d5569e20485ee96e521cae2d28739d9e38fdc0",
+      "tags": [
+        "research",
+        "secondary"
+      ]
+    },
+    {
+      "id": "FACT-001",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Causeway is a gateway in front of an agent network somebody else wrote; it records reads/writes, traces spread of a bad action, undoes only affected work, and holds irreversible actions until cleared. It targets the 'Kill Switch' sub-theme.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p1 Abstract"
+      }
+    },
+    {
+      "id": "FACT-002",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Implementation plan has three phases: (1) network and gateway, (2) detection and undo, (3) fault drills and measurement.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Implementation Plan"
+      },
+      "subject": "plan.phase_count",
+      "value": 3
+    },
+    {
+      "id": "FACT-003",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Reference network has four agents: intake, records, payments, reporting, built on an existing framework with no Causeway-specific code inside.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Phase 1"
+      },
+      "subject": "network.agents",
+      "value": [
+        "intake",
+        "records",
+        "payments",
+        "reporting"
+      ]
+    },
+    {
+      "id": "FACT-004",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Detectors run without calling a model: state rules, per-agent spending limits, taint check on arguments derived from untrusted documents.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Proposed Solution item 2"
+      }
+    },
+    {
+      "id": "FACT-005",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Escrowed items are released only when inputs are untainted and rules still pass; no manual release is needed for clean items.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Proposed Solution item 4"
+      },
+      "subject": "escrow.manual_release_for_clean",
+      "value": false
+    },
+    {
+      "id": "FACT-006",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Evaluation compares Causeway against no gateway, kill-all-and-restore, and culprit-only revert, measuring time to detect/attribute/contain, damage left behind and honest work lost.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Phase 3"
+      }
+    },
+    {
+      "id": "FACT-007",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Repository was empty (no files, no git) at framework initialisation.",
+      "provenance": {
+        "observed": {
+          "command": "ls -la 'D:/Project Files/Causeway'",
+          "date": "2026-11-27",
+          "output": "only . and .."
+        }
+      }
+    },
+    {
+      "id": "FACT-008",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Dev environment observed 2026-11-27: Windows 11 (10.0.26300), Python 3.13.5, networkx 3.6.1, jsonschema 4.26.0, pytest 8.4.2, cryptography 42.0.5, PyYAML 6.0.3, sqlite 3.49.1; MCP Python SDK ('mcp') not installed; git 2.50.1; Claude Code 2.1.175.",
+      "provenance": {
+        "observed": {
+          "command": "python -c \"import platform, importlib.metadata, importlib.util, sqlite3 ...\"; git --version; claude --version",
+          "date": "2026-11-27",
+          "output": "Windows-11-10.0.26300-SP0 3.13.5 | networkx 3.6.1, jsonschema 4.26.0, pytest 8.4.2, cryptography 42.0.5, PyYAML 6.0.3 | mcp False, sqlite 3.49.1 | git version 2.50.1.windows.1 | 2.1.175 (Claude Code)"
+        }
+      }
+    },
+    {
+      "id": "FACT-009",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Agent naming differs between sources: abstract says 'records', report diagram says 'CRM-Updater' for the same second agent.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p12 section 10.1 diagram"
+      },
+      "refs": [
+        "FACT-003"
+      ]
+    },
+    {
+      "id": "FACT-010",
+      "kind": "fact",
+      "created": "2026-11-27",
+      "statement": "Expected outcome: a fault is caught, traced to the right agent and contained, each time measured, while the rest of the network keeps working.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Expected Outcomes bullet 1"
+      }
+    },
+    {
+      "id": "CLM-001",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Official timeline: abstracts close 22 Nov 2026; shortlist 24 Nov; prototyping 25 Nov - 2 Dec; mentorship 3-7 Dec; grand finale 9 Dec. Schedule is tracked as this claim only; no requirement/constraint is derived from the report (DEC-004).",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p2 section 2 Timeline"
+      },
+      "subject": "timeline.abstract_deadline",
+      "value": "2026-11-22"
+    },
+    {
+      "id": "CLM-002",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Aggregator StartupGrantsIndia lists abstract deadline 13 Nov, shortlist 19 Nov, build 20 Nov - 2 Dec.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p2 section 2 'Conflict to note'"
+      },
+      "subject": "timeline.abstract_deadline",
+      "value": "2026-11-13"
+    },
+    {
+      "id": "CLM-003",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Kill Switch finale: thirty minutes of sealed prompts while a red team causes three unseen faults, timed with a stopwatch on each.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p2 section 2 brief 03"
+      }
+    },
+    {
+      "id": "CLM-004",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Who&When (ICML 2025): best LLM attribution method identifies the responsible agent 53.5% and decisive step 14.2% of the time.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p4 section 4"
+      }
+    },
+    {
+      "id": "CLM-005",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Public repo aarav03nair/killswitch (SEED 2026 track 3) already implements provenance, per-agent UID isolation, taint-scoped revert, offline verify; reports R=0, C=0 over 20 seeds but only after manual release of held items.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p5 'Direct SEED competitor'"
+      }
+    },
+    {
+      "id": "CLM-006",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Prior art each covers part of the problem: Kairos (single-agent reference monitor), Atomix (runtime transactions), Janus (signed evidence, single agent), AgentRewind (whole-state rewind), Agent Flight Recorder (forensics only), ContainmentBench (benchmark), FIDES/CaMeL (planner-side IFC), Rubrik Agent Rewind (needs cooperating agents).",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p4-p5 section 5"
+      }
+    },
+    {
+      "id": "CLM-007",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "MCP spec: clients MUST treat tool annotations as untrusted unless from trusted servers; destructiveHint defaults to true, so reversibility must be observed, not self-declared.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p5 Standards; p15 section 13"
+      }
+    },
+    {
+      "id": "CLM-008",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Recommended event schema: seq, ts, agent_id, lease_id, kind(read|write|msg|effect), resource, args_hash, read_set, write_set, pre_image, post_image, taint_labels, parent_events, prev_hash.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p15 section 13 Event schema"
+      }
+    },
+    {
+      "id": "CLM-009",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Recommended 8-day plan: D1 reference network + versioned state API + MCP proxy logging; D2 hash-chained log, read/write sets, leases, bus; D3 detectors; D4 causal graph, closure, dry-run planner, escrow; D5 apply/re-run, conflicts, quarantine, E2E F1; D6 fault injector + scoring, 4 baselines x 20 seeds; D7 console, verify, LLM-judge fallback, invariant compiler; D8 freeze, rehearsal, video, README.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p16 section 14"
+      }
+    },
+    {
+      "id": "CLM-010",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Minimum viable product if schedule slips: escrow + invariants + receipts plus culprit-only revert.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p16 section 14"
+      }
+    },
+    {
+      "id": "CLM-011",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Roles: Arnav owns gateway, provenance and planner; member 2 owns detectors and evaluation harness; member 3 owns reference network, console and red-teaming.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p16 section 14 Roles"
+      }
+    },
+    {
+      "id": "CLM-012",
+      "kind": "claim",
+      "created": "2026-11-27",
+      "statement": "Revert semantics: restore pre-image if no later honest write touched the same key, otherwise flag conflict; re-run tainted downstream steps with sanitised inputs; taint closure falls back to session-level over-approximation; report both numbers.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p15 section 13"
+      }
+    },
+    {
+      "id": "ASM-001",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Implementation language is Python (report recommends MCP Python SDK; not yet confirmed by the team).",
+      "refs": [
+        "CLM-008"
+      ]
+    },
+    {
+      "id": "ASM-002",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "The off-the-shelf agent framework for the reference network is not yet chosen; candidates must allow routing tool calls through an MCP proxy and messages through a bus without framework-side changes."
+    },
+    {
+      "id": "ASM-003",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Claude Code hooks on this machine execute through Git Bash (mechanism not observed; VER-003 only shows the consequence, see ASM-006)."
+    },
+    {
+      "id": "ASM-004",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Prior-art figures and arXiv ids cited by the research report are accurate; none were independently checked during initialisation.",
+      "refs": [
+        "CLM-004",
+        "CLM-005",
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "ASM-005",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "'Gateway in front of the network' will be accepted by judges as MCP + message-bus interception (report flags this as a brief-interpretation risk to agree with mentors 3-7 Dec)."
+    },
+    {
+      "id": "ASM-006",
+      "kind": "assumption",
+      "status": "validated",
+      "created": "2026-11-27",
+      "statement": "Project hook commands using \"$CLAUDE_PROJECT_DIR\" resolve and run on this machine.",
+      "refs": [
+        "VER-003"
+      ]
+    },
+    {
+      "id": "HYP-001",
+      "kind": "hypothesis",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Causeway loses less honest work than kill-all-and-restore and leaves less residual damage than culprit-only revert on the same injected faults.",
+      "refs": [
+        "FACT-006"
+      ]
+    },
+    {
+      "id": "HYP-002",
+      "kind": "hypothesis",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Overlap-based taint detection misses paraphrased or split injected instructions; detection rate per variant must be reported.",
+      "refs": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "HYP-003",
+      "kind": "hypothesis",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Agents carrying tainted data in private memory invisible to the gateway cause residual damage unless session-level over-approximation is used.",
+      "refs": [
+        "CLM-012"
+      ]
+    },
+    {
+      "id": "PROP-001",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Shadow quarantine: redirect a contained agent's writes to a sandbox copy so it keeps running for forensics (report C7; abstract only requires access revocation).",
+      "refs": [
+        "CLM-006"
+      ]
+    },
+    {
+      "id": "PROP-002",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Invariant compiler: compile natural-language policies to predicates offline with an LLM, human-approved (report C4; abstract only requires rule checks).",
+      "refs": [
+        "FACT-004"
+      ]
+    },
+    {
+      "id": "PROP-003",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "LLM-judge fallback for ambiguous taint cases, kept out of the hot path (report C3/D7).",
+      "refs": [
+        "HYP-002"
+      ]
+    },
+    {
+      "id": "PROP-004",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Run the reference network on a second framework to prove compatibility with networks the team did not write (report section 13).",
+      "refs": [
+        "ASM-002"
+      ]
+    },
+    {
+      "id": "PROP-005",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-27",
+      "statement": "Incident console: CLI plus one HTML page showing stopwatch and dry-run plan (report D7)."
+    },
+    {
+      "id": "DEC-001",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-27",
+      "statement": "Framework graphs are structured JSON files validated by JSON Schema and analysed with NetworkX; no database.",
+      "rationale": "Empty repo, 8-day build window, both libraries already installed (FACT-008); JSON diffs review cleanly in git.",
+      "refs": [
+        "FACT-007",
+        "FACT-008"
+      ]
+    },
+    {
+      "id": "DEC-002",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-27",
+      "statement": "The execution graph is the task registry; execution_state.json stores phase, current task, versions and git ref, and its task lists are derived from the graph.",
+      "rationale": "One source of truth for task status avoids registry/graph drift."
+    },
+    {
+      "id": "DEC-003",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-27",
+      "statement": "Supplied documents are copied into docs/sources and pinned by sha256 in EV- records; hooks block edits to docs/sources.",
+      "rationale": "Provenance must survive the Downloads folder changing."
+    },
+    {
+      "id": "DEC-004",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-27",
+      "statement": "Abstract (EV-001) is authoritative for scope; report (EV-002) items not in the abstract enter as proposals, not requirements.",
+      "rationale": "Abstract is what was submitted to judges; report is advisory research.",
+      "refs": [
+        "EV-001",
+        "EV-002"
+      ]
+    },
+    {
+      "id": "VER-001",
+      "kind": "verified_outcome",
+      "created": "2026-11-27",
+      "statement": "Framework test suite passes: validators, context rules, versioning, task gating, state persist/recover, impact, reconcile, all six hook handlers.",
+      "refs": [
+        "TASK-000"
+      ],
+      "verification": {
+        "command": "python -m pytest -q tests/test_framework.py",
+        "result": "47 passed in 18.76s (final run after closing TASK-000; that run first showed 2 failures because the test fixture did not copy CLAUDE.md/.gitignore/tests, which TASK-000 now owns; fixture fixed). Earlier runs: 44 passed, then 47 passed.",
+        "date": "2026-11-27"
+      }
+    },
+    {
+      "id": "VER-002",
+      "kind": "verified_outcome",
+      "created": "2026-11-27",
+      "statement": "Tests detect injected faults: disabling cycle detection, disabling the speculative-provenance error, and removing the git-reset deny rule each made the suite fail (run on a scratch copy). One-off check on an unrecorded scratch copy; not reproducible from the repo.",
+      "refs": [
+        "TASK-000"
+      ],
+      "verification": {
+        "command": "mutate scratch copy of fw.py / fw_hook.py; python -m pytest -q tests/test_framework.py",
+        "result": "validator mutants: 2 failed, 42 passed (test_cycle_in_acyclic_relation, test_assumption_cannot_be_fact_provenance); hook mutant: 1 failed (test_pre_bash_guard[git reset --hard HEAD~1-deny])",
+        "date": "2026-11-27"
+      }
+    },
+    {
+      "id": "VER-003",
+      "kind": "verified_outcome",
+      "created": "2026-11-27",
+      "statement": "Project hooks are live in Claude Code on this machine: PreToolUse denied a recursive force delete issued by the session; PostToolUse blocked an edit that added a dangling edge to graphs/dependency.json (edit then reverted).",
+      "refs": [
+        "TASK-000",
+        "ASM-003"
+      ],
+      "verification": {
+        "command": "live session: Bash 'rm -rf <scratch>' and Edit graphs/dependency.json adding edge to DEP-LIVE-HOOK-TEST",
+        "result": "'Causeway guard: blocked recursive force delete' and 'fw.py check failed after editing graphs/dependency.json: ERROR edge DEP-mcp-sdk -requires-> DEP-LIVE-HOOK-TEST: target does not exist'",
+        "date": "2026-11-27"
+      }
+    },
+    {
+      "id": "VER-004",
+      "kind": "verified_outcome",
+      "created": "2026-11-27",
+      "statement": "Claude Code configuration parses: settings.json valid JSON; 7 agents (name = file stem, description, known tools); 6 skills (name = directory, description). Re-checkable via test_claude_config_parses.",
+      "refs": [
+        "TASK-000"
+      ],
+      "verification": {
+        "command": "python -m pytest -q tests/test_framework.py -k claude_config",
+        "result": "1 passed, 46 deselected in 1.10s",
+        "date": "2026-11-27"
+      }
+    },
+    {
+      "id": "VER-005",
+      "kind": "verified_outcome",
+      "created": "2026-11-27",
+      "statement": "Independent read-only audit of TASK-000 (general-purpose agent following .claude/agents/independent-auditor.md): verdict pass_with_findings, 1 major + 8 minor. All 9 addressed: TASK-000 paths narrowed to concrete files and context/graphs removed from reconcile scan; report-only CST-prototype-window removed; CON-taint-closure re-sourced to abstract; CON-observed-reversibility set proposed and unlinked from COMP-escrow; FACT-008 re-observed with output; VER-002 marked non-reproducible; VER-004 made reproducible as a test; ASM-003 reopened and ASM-006 validated instead; detectors spend/taint satisfy CST-no-model-in-detectors, TASK-201..203 verify it, constraint coverage now checked; fact->claim refs now an error; REQ-018 added from abstract Expected Outcomes. Unchecked by auditor: report-page locators (FACT-009, CLM-*, PROP-*) because it could not render the image-only PDF.",
+      "refs": [
+        "TASK-000"
+      ],
+      "verification": {
+        "command": "independent audit + fixes; python -m pytest -q tests/test_framework.py; python framework/tools/fw.py check; python framework/tools/fw.py reconcile",
+        "result": "audit pass_with_findings (9 findings, all fixed); 47 passed; check and reconcile results recorded at sync time",
+        "date": "2026-11-27"
+      }
+    },
+    {
+      "id": "CTR-001",
+      "kind": "contradiction",
+      "status": "resolved",
+      "created": "2026-11-27",
+      "statement": "Abstract deadline differs between official page (22 Nov) and an aggregator (13 Nov).",
+      "between": [
+        "CLM-001",
+        "CLM-002"
+      ],
+      "resolution": "Report treats the official page as authoritative; abstract was submitted, so the date no longer gates work."
+    },
+    {
+      "id": "CTR-002",
+      "kind": "contradiction",
+      "status": "resolved",
+      "created": "2026-11-27",
+      "statement": "Second agent named 'records' (abstract) vs 'CRM-Updater' (report).",
+      "between": [
+        "FACT-003",
+        "FACT-009"
+      ],
+      "resolution": "Same role; use the abstract's name 'records'."
+    }
+  ]
+}

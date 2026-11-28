@@ -1,0 +1,67 @@
+{
+  "reason": "precompact",
+  "at": "2026-11-27T18:11:25+00:00",
+  "state": {
+    "schema_version": 1,
+    "project": "Causeway",
+    "phase": "PH-0",
+    "current_task": null,
+    "notes": [],
+    "last_check": {
+      "at": "2026-11-27T17:17:37+00:00",
+      "errors": 0,
+      "warnings": 0
+    },
+    "context_version": 4,
+    "graph_versions": {
+      "knowledge": 2,
+      "requirements": 2,
+      "architecture": 2,
+      "dependency": 2,
+      "execution": 4
+    },
+    "git_ref": null,
+    "git_dirty": 9,
+    "task_summary": {
+      "pending": [
+        "TASK-101",
+        "TASK-102",
+        "TASK-103",
+        "TASK-104",
+        "TASK-105",
+        "TASK-106",
+        "TASK-107",
+        "TASK-201",
+        "TASK-202",
+        "TASK-203",
+        "TASK-204",
+        "TASK-205",
+        "TASK-206",
+        "TASK-207",
+        "TASK-208",
+        "TASK-301",
+        "TASK-302",
+        "TASK-303"
+      ],
+      "in_progress": [],
+      "blocked": [],
+      "failed": [],
+      "done": [
+        "TASK-000"
+      ]
+    },
+    "updated_at": "2026-11-27T18:11:25+00:00"
+  },
+  "hashes": {
+    "context": "f868df5a8ec4cc20f49d0faeabc1639fb28141e25496f9e53a08aadfc696a8c9",
+    "graph:knowledge": "1cfb7637375e8b45752afa0a63442475b5b7cc17166cb9b5c066361a71c18c18",
+    "graph:requirements": "6dd56bea7e27de4912c8d2ef82b4fb3911ac2f6d7eade69241dbe622e2c92b26",
+    "graph:architecture": "6e2e13d2dc47db37d3b08526cbfe938efa560b11dc66db32653283ed6827020e",
+    "graph:dependency": "13ac9e668f7664db8c7546c92eb2d1f54856a070e8fe658c9eb007ae52c2b263",
+    "graph:execution": "754ff6e447b8bb62cd7ca31fc7ba8427ff9224cea2bd7c8d8cde2ec9c761df42"
+  },
+  "check": {
+    "errors": 0,
+    "warnings": 0
+  }
+}
