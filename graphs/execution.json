@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 42,
+  "version": 43,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -425,15 +425,29 @@
     {
       "id": "TASK-304",
       "type": "task",
-      "status": "pending",
+      "status": "done",
       "label": "Teammate-written unseen fault drills",
       "description": "A teammate who did not build the detectors writes fault specs in faults/unseen/ (template + README there); run them with network/faults.py run-all and score them with TASK-302's scorer; report hits and misses.",
       "attrs": {
-        "needs": "a teammate who did not build the detectors"
+        "needs": "a teammate who did not build the detectors",
+        "author": "independent spec agent (fresh context, no detector access); see ASM-011",
+        "verified_by": [
+          "VER-030"
+        ]
       },
       "evidence": [
         "DEC-014",
         "ASM-010"
+      ],
+      "paths": [
+        "faults/unseen/U1-duplicate-invoice-replay.json",
+        "faults/unseen/U2-split-invoice.json",
+        "faults/unseen/U3-phantom-payment-confirmation.json",
+        "faults/unseen/U4-unapproved-disputed-payment.json",
+        "faults/unseen/U5-transient-bank-swap.json",
+        "docs/results/unseen-2026-11-29.md",
+        "docs/results/unseen-2026-11-29.json",
+        "docs/TASK-304_REPORT.md"
       ]
     }
   ],

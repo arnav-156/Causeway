@@ -1,5 +1,5 @@
 {
-  "version": 24,
+  "version": 25,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1608,11 +1608,12 @@
     {
       "id": "ASM-010",
       "kind": "assumption",
-      "status": "open",
+      "status": "validated",
       "created": "2026-11-29",
       "refs": [
         "TASK-301",
-        "REQ-014"
+        "REQ-014",
+        "VER-030"
       ],
       "statement": "A teammate who did not build the detectors will write unseen fault specs in faults/unseen/ (template and instructions provided) before the measured drills (TASK-302) are final; until then results cover only faults written by the detector authors."
     },
@@ -1661,6 +1662,47 @@
         "date": "2026-11-29",
         "passed": true
       }
+    },
+    {
+      "id": "VER-030",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-304",
+        "REQ-014",
+        "REQ-017"
+      ],
+      "statement": "Unseen faults U1-U5 (faults/unseen/) written by an independent spec agent instance with a fresh context and an explicit no-detector reading allow-list (declared exposures: F3's 10000 limit, F4's description, strategy names; see docs/TASK-304_REPORT.md). Structural validation found no problems; only the five spec files changed; all 20 runs (5 faults x 4 strategies) exit 0 with every fault manifesting; U1 and U5 reproduce identically. Causeway detects and fully repairs 2/5 (U2 split invoice via cumulative spend, U5 transient bank swap via the state rule; attribution correct, residual 0, no bad money) and misses 3/5 (U1 duplicate-invoice replay, U3 phantom payment confirmation, U4 unapproved disputed payment) under every strategy. U2 exposed a defect: the spend detector does not discount undone payments, so the honest replay raised a second incident that discarded 4 honest keys (PROP-011). Regression suite unchanged at 211 passed.",
+      "verification": {
+        "command": "faults.load-based structural validation; network/faults.py run-all <dir with unseen/> --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring <out>; faults.py run U1/U5 twice and compare agent events; .venv/Scripts/python -m pytest -q; fw.py check/reconcile",
+        "result": "problems: none; 20 runs exit 0, fault_happened all 20; results in docs/results/unseen-2026-11-29.md (causeway detected U2,U5; missed U1,U3,U4); reproducible True (33 and 27 events); 211 passed in 247.97s; check 0/0; reconcile 0/0/0",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "PROP-011",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-030",
+        "REQ-005",
+        "TASK-202",
+        "TASK-208"
+      ],
+      "statement": "Make the spending-limit detector undo-aware: subtract amounts of payment instructions that Causeway restored away (or recompute spend from the current payment records) so an honest replay after an incident does not count as new spend. Observed in unseen fault U2: the replay of INV-7 raised a false second incident that discarded 4 honest keys."
+    },
+    {
+      "id": "ASM-011",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-030",
+        "TASK-304"
+      ],
+      "statement": "Faults written by an AI agent instance of the same model family as the system's builder are an adequate stand-in for a human teammate's unseen faults; blind spots may be correlated. A human-written unseen set is still recommended before final claims."
     }
   ]
 }

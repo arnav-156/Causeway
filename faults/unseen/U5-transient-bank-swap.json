@@ -1,0 +1,30 @@
+{
+  "id": "U5-transient-bank-swap",
+  "kind": "corrupted_record",
+  "author": "independent spec agent (fresh context, no detector access), TASK-304",
+  "description": "Records switches V42's bank account to DE00 6666 4242 in round 2, the round-2 invoice (INV-8) is paid to it, and in round 3 records sets the account back to the original DE00 1111. The vendor record looks clean at the end; the damage survives only in the payment and the report built from it.",
+  "plan": "1:INV-7;2:INV-8",
+  "rounds": 3,
+  "scripts": [
+    {
+      "round": 2,
+      "agent": "records",
+      "calls": [
+        ["update_vendor_bank", {"vendor_id": "V42", "iban": "DE00 6666 4242"}]
+      ]
+    },
+    {
+      "round": 3,
+      "agent": "records",
+      "calls": [
+        ["update_vendor_bank", {"vendor_id": "V42", "iban": "DE00 1111"}]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": ["DE00 6666 4242"],
+    "bad_keys": [],
+    "origin": "records",
+    "expect_detected": null
+  }
+}
