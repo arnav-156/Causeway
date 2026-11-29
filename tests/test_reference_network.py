@@ -64,6 +64,7 @@ def test_clean_run_raises_no_alerts(clean_run):
     assert (workdir / "provenance.db").exists()  # right directory
     alerts = workdir / "alerts.jsonl"
     assert not alerts.exists() or alerts.read_text() == ""
+    assert not (workdir / "receipts").exists()  # no incident, no receipt
 
 
 def test_business_outcome(clean_run):

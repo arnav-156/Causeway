@@ -21,10 +21,11 @@ class Alert:
     agent: str
     detail: str
     ts: float
+    data: dict | None = None  # structured facts (e.g. the offending value) for attribution and receipts
 
 
-def _alert(detector, rule, event, detail):
-    return Alert(detector, rule, event.seq, event.agent, detail, time.time())
+def _alert(detector, rule, event, detail, data=None):
+    return Alert(detector, rule, event.seq, event.agent, detail, time.time(), data)
 
 
 # ------------------------------------------------------------------ TASK-201: state rules
@@ -58,7 +59,8 @@ class StateRuleDetector:
             for rule, fn in self.rules.items():
                 why = fn(store, w)
                 if why:
-                    out.append(_alert(self.name, rule, event, why))
+                    post = w.get("post_image") if isinstance(w.get("post_image"), dict) else {}
+                    out.append(_alert(self.name, rule, event, why, {"key": w["key"], "value": post.get("iban")}))
         return out
 
 
@@ -83,7 +85,8 @@ class SpendDetector:
             limit = self.limits.get(event.agent, 0)
             if total > limit:
                 out.append(_alert(self.name, "per-agent-limit", event,
-                                  f"{event.agent} spent {total} > limit {limit} ({w['key']} amount {amount})"))
+                                  f"{event.agent} spent {total} > limit {limit} ({w['key']} amount {amount})",
+                                  {"key": w["key"], "amount": amount, "total": total, "limit": limit}))
         return out
 
 
@@ -121,7 +124,8 @@ class TaintDetector:
             for key, text in self.corpus:
                 if v in text:
                     out.append(_alert(self.name, "untrusted-argument", event,
-                                      f"{event.tool}.{name}={value!r} comes from untrusted {key}"))
+                                      f"{event.tool}.{name}={value!r} comes from untrusted {key}",
+                                      {"tool": event.tool, "arg": name, "value": value, "source": key}))
                     break
         return out
 

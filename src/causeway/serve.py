@@ -4,12 +4,13 @@
 
 Config: {"agents": [...], "backends": {name: {"cmd": [...], "env": {...}}}, "seed": {key: value},
          "detectors": {"state_rules": [...], "spend_limits": {...}, "taint": {...}},
-         "escrow": {"pattern": "payment/*", "delay_events": 4}}
+         "escrow": {"pattern": "payment/*", "delay_events": 4}, "response": {"delay_events": 0}}
 Paths in "cmd" may use {python} (this interpreter) and {root} (directory of the config file).
 State, provenance log and leases go to DIR (state.db, provenance.db, leases.db). Seed values are written
 to the state store before any agent connects (as agent "seed"; they are the world's starting state, not
 events). Every configured agent gets a lease; the mailbox is always attached. Detector alerts go to
-DIR/alerts.jsonl.
+DIR/alerts.jsonl. With "response", incidents are handled automatically and signed receipts go to
+DIR/receipts/ (signing key DIR/gateway.key; public key in DIR/gateway.pub).
 """
 import argparse
 import json
@@ -18,10 +19,12 @@ from pathlib import Path
 
 from causeway.detectors import Monitor, from_config
 from causeway.escrow import Escrow
+from causeway.incident import Responder
 from causeway.leases import LeaseManager
 from causeway.mailbox_server import IDENTITY_PARAMS, MSG_TOOLS
 from causeway.mcp_proxy import Gateway, build_app
 from causeway.provenance_log import ProvenanceLog
+from causeway.receipts import Signer
 from causeway.state_store import StateStore
 
 
@@ -45,8 +48,16 @@ def build(config_path, workdir):
     monitor = Monitor(from_config(cfg.get("detectors", {})), sink=str(workdir / "alerts.jsonl"))
     gateway = Gateway(str(state), log, backends, identity_params=IDENTITY_PARAMS, msg_tools=MSG_TOOLS,
                       guards=[leases.guard], lease_of=leases.active, observers=[monitor])
+    escrow = None
     if "escrow" in cfg:  # after the detectors, so holds are decided with the latest alerts
-        gateway.observers.append(Escrow(log, lambda: monitor.alerts, **cfg["escrow"]))
+        escrow = Escrow(log, lambda: monitor.alerts, **cfg["escrow"])
+        gateway.observers.append(escrow)
+    if "response" in cfg:
+        signer = Signer.load_or_create(str(workdir / "gateway.key"))
+        (workdir / "gateway.pub").write_text(signer.public_hex, encoding="utf-8")
+        responder = Responder(monitor, leases, escrow, signer, workdir / "receipts", msg_tools=MSG_TOOLS, **cfg["response"])
+        gateway.after_call.append(responder)
+        gateway.guards.append(responder.guard)
     return gateway, agents
 
 

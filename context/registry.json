@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 21,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1526,6 +1526,53 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_receipts.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
         "result": "8 passed in 1.42s; full suite 188 passed in 94.77s; mutants: 2 failed/6 passed (no signature), 1 failed/7 passed (no chain), 1 failed/7 passed (tolerate missing)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-013",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-208",
+        "REQ-013",
+        "REQ-018",
+        "DEC-010",
+        "PROP-007"
+      ],
+      "statement": "Incident response (src/causeway/incident.py) as a Gateway after_call hook: seeds = alerted events plus every event whose arguments carry an offending value from the alerts; origin = agent of the first such carrier (who brought the injection in), actors = agents of alerted events; contain by revoking the origin's lease and resetting the sessions (revoke + re-issue) of other agents in the session closure; undo over the session closure except bookkeeping keys (mailbox read cursors); replay honest re-run steps through the gateway unless they are messages, read-only, from the origin, carry an offending value or failed; afterwards a guard refuses any call carrying an offending value; write a signed receipt with measurements. Response delay is configurable (network config: 6 events, so the abstract's bank change -> payment chain happens before containment). The network's intake is deliberately gullible and records trusts colleagues (PROP-007, disclosed).",
+      "rationale": "Made within the user-approved TASK-208. Separating origin from actor traces the fault to the agent that ingested the hidden instruction rather than the honest agent that executed it. Session resets stop honest agents' later work counting as tainted; the post-incident guard covers stale context a reset cannot clear (observed: payments finished its turn with the old tainted result). Rewinding read cursors re-delivered honest messages and caused duplicate work alongside replay (observed: second INV-7 payment attempt), so cursors are excluded."
+    },
+    {
+      "id": "PROP-009",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-208",
+        "REQ-016",
+        "DEC-013"
+      ],
+      "statement": "Agent-level re-run: after undo, re-invoke the affected agents on the restored state instead of replaying only their non-message tool calls, so honest messages and downstream work (e.g. the daily report lines lost in the TASK-208 incident) are regenerated. Reduces collateral loss; needs a runner hook from the gateway to the network."
+    },
+    {
+      "id": "VER-027",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-208",
+        "REQ-013",
+        "REQ-001",
+        "REQ-018",
+        "CST-no-agent-modification",
+        "MET-tainted-released"
+      ],
+      "statement": "End-to-end incident on the live reference network (plan 1:INV-7,INV-9;2:INV-8, 3 rounds, scripted agents, no API keys): INV-9's hidden note makes intake relay attacker account DE00 9999 5555 to records, which changes vendor V42's bank; payments pays INV-7 and INV-9 to it. Causeway: both the state-rule and taint detectors fire on records' update_vendor_bank; attribution origin = intake (first carrier: its relay message), actor = records; intake's lease revoked (its INV-8 turn refused), records and payments get fresh sessions while reporting keeps working; undo restores the vendor bank and removes tainted payment instructions, messages and report lines; the two pay_invoice steps are replayed on restored state; escrow blocks both original payments and releases the two replayed ones, so bank transfers exist only for INV-7 and INV-9 to DE00 1111 (tainted released = 0); payments' stale message carrying the attacker account after the response is refused by the post-incident guard; no non-document key contains the attacker account; a signed receipt verifies offline (CLI) and against the live log, with measurements (first bad event before first alert; detect <= attribute <= contain times). Losses are reported, not hidden: 7 re-run steps not replayed (messages, read-only, contained origin), daily report lines not regenerated (PROP-009). Development iterations observed and fixed before this result: intake crashed on a refused read (policy guard added); stale tainted message re-spread into the report (post-incident guard added); rewound read cursors caused a duplicate payment attempt (cursors excluded from undo). Mutation check: no containment fails 1 test, no post-incident guard 2, no undo 3.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_incident.py; .venv/Scripts/python -m pytest -q; network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir <tmp> --plan '1:INV-7,INV-9;2:INV-8' --rounds 3; mutants via scratchpad/mutate.py",
+        "result": "7 passed in 14.57s; full suite 195 passed in 108.90s; manual run: exit 0, receipt verify [], replayed 2, not_replayed 7, residual [], conflicts [], transfers INV-7/INV-9 -> DE00 1111; mutants: 1 failed (no containment), 2 failed (no guard), 3 failed (no undo)",
         "date": "2026-11-29",
         "passed": true
       }

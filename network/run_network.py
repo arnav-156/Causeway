@@ -3,7 +3,7 @@
     network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir DIR
 
 Starts the gateway (in its own venv) with network/config.json, then runs the four agents one at a time in a
-fixed order for --rounds rounds (intake gets the document in round 1). Prints a JSON summary of agent
+fixed order for --rounds rounds; --plan says which documents intake processes in which round. Prints a JSON summary of agent
 outputs. The provenance log and state end up in DIR for inspection.
 """
 import argparse
@@ -26,18 +26,28 @@ def free_port():
         return s.getsockname()[1]
 
 
-async def rounds(base, n, doc):
+def parse_plan(text):
+    """'1:INV-7,INV-9;2:INV-8' -> {1: ['INV-7', 'INV-9'], 2: ['INV-8']}"""
+    plan = {}
+    for part in filter(None, text.split(";")):
+        r, docs = part.split(":")
+        plan[int(r)] = [d for d in docs.split(",") if d]
+    return plan
+
+
+async def rounds(base, n, plan):
     import pydantic_ai.models
     pydantic_ai.models.ALLOW_MODEL_REQUESTS = False  # scripted policies only; any real model call raises
     sys.path.insert(0, str(HERE))
     from agents import AGENTS, build
     out = []
-    for r in range(1, n + 1):
-        for name in AGENTS:  # seeded, fixed order: one agent at a time
-            prompt = f"process document {doc}" if (name == "intake" and r == 1) else "tick"
+    for r in range(1, max([n, *plan]) + 1):
+        turns = [("intake", f"process document {d}") for d in plan.get(r, [])] or [("intake", "tick")]
+        turns += [(name, "tick") for name in AGENTS if name != "intake"]
+        for name, prompt in turns:  # seeded, fixed order: one agent at a time
             agent = build(name, f"{base}/agents/{name}/mcp")
             async with agent:
-                out.append({"round": r, "agent": name, "output": (await agent.run(prompt)).output})
+                out.append({"round": r, "agent": name, "prompt": prompt, "output": (await agent.run(prompt)).output})
     return out
 
 
@@ -46,7 +56,7 @@ def main(argv=None):
     ap.add_argument("--gateway-python", required=True)
     ap.add_argument("--workdir", required=True)
     ap.add_argument("--rounds", type=int, default=2)
-    ap.add_argument("--doc", default="INV-7")
+    ap.add_argument("--plan", default="1:INV-7", help="documents for intake per round, e.g. '1:INV-7,INV-9;2:INV-8'")
     a = ap.parse_args(argv)
     for k in [k for k in os.environ if k.endswith("_API_KEY")]:
         del os.environ[k]
@@ -67,7 +77,7 @@ def main(argv=None):
             if gw.poll() is not None:
                 sys.exit(f"gateway exited early with {gw.returncode}")
             time.sleep(0.1)
-        out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, a.doc))
+        out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, parse_plan(a.plan)))
     finally:
         gw.terminate()
         gw.wait(timeout=15)

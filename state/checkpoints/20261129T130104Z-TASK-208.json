@@ -1,0 +1,79 @@
+{
+  "reason": "TASK-208",
+  "at": "2026-11-29T13:01:04+00:00",
+  "git_ref": "1918ab13552786b85ef760c0a66ae940adec6a4c",
+  "git_dirty": 15,
+  "state": {
+    "schema_version": 2,
+    "project": "Causeway",
+    "phase": "PH-1",
+    "current_task": null,
+    "notes": [
+      {
+        "at": "2026-11-28T03:10:52+00:00",
+        "note": "initial commit 16e4cbb"
+      },
+      {
+        "at": "2026-11-29T03:58:26+00:00",
+        "note": "recorded 53e4917"
+      },
+      {
+        "at": "2026-11-29T04:31:51+00:00",
+        "note": "migrated to state schema v2 (volatile fields moved to state/reports/local.json)"
+      },
+      {
+        "at": "2026-11-29T05:17:53+00:00",
+        "note": "user approved implementation start (TASK-103) 2026-11-29"
+      }
+    ],
+    "context_version": 21,
+    "graph_versions": {
+      "knowledge": 3,
+      "requirements": 3,
+      "architecture": 16,
+      "dependency": 6,
+      "execution": 36
+    },
+    "task_summary": {
+      "pending": [
+        "TASK-301",
+        "TASK-302",
+        "TASK-303"
+      ],
+      "in_progress": [],
+      "blocked": [],
+      "failed": [],
+      "done": [
+        "TASK-000",
+        "TASK-101",
+        "TASK-102",
+        "TASK-103",
+        "TASK-104",
+        "TASK-105",
+        "TASK-106",
+        "TASK-107",
+        "TASK-201",
+        "TASK-202",
+        "TASK-203",
+        "TASK-204",
+        "TASK-205",
+        "TASK-206",
+        "TASK-207",
+        "TASK-208",
+        "TASK-108"
+      ]
+    }
+  },
+  "hashes": {
+    "context": "4e6b8c4be32ebedc5fec3a33829b3df9749627ebec419b7ab8f4245ac1367e7b",
+    "graph:knowledge": "6e7e0ad115102fe98dc35b1969fa46b946f9599a81e4a3b581fa82e66d234e44",
+    "graph:requirements": "f64bc687c9a8436b9330d60d387ce868ebc2ff8cab2e8faca746a58cdf17a4de",
+    "graph:architecture": "de9adb0947f05f13e6f06faf38d6e49661a8f954441b93a4ac5443fc4a1752d3",
+    "graph:dependency": "eba8f731752ac1c335fa1f249242d317bc71d961f392ca66a12ca5782b0fb7d6",
+    "graph:execution": "d01247b0b7aeed6ad90eaa9edbd766c781a9dcbf552c6414042d71c4f5b90a3d"
+  },
+  "check": {
+    "errors": 0,
+    "warnings": 0
+  }
+}

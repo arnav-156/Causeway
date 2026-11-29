@@ -1,0 +1,150 @@
+"""Incident response: attribute, contain, undo, re-run, receipt (TASK-208, COMP-gateway; REQ-013, REQ-018).
+
+Runs as a Gateway after_call hook. Once new detector alerts exist and `delay_events` further network
+events have passed (0 = respond at once; more lets the fault spread first, as in the abstract's
+"bank change -> payment" incident), it:
+
+ 1. collects the offending values from the alerts (the injected bank account, the untrusted argument) and
+    marks every event whose arguments carry one ("carriers") as a seed together with the alerted events;
+ 2. attributes: the *origin* is the agent of the first carrier (who brought the injected value in), the
+    *actor* is the agent of each alerted event (who made the bad change);
+ 3. contains: revokes the origin's lease; every other agent in the session closure gets a fresh lease
+    (session reset), so its work from now on is not counted as tainted;
+ 4. undoes: plans over the session closure (residual damage first), applies it (conflicts skipped and
+    reported, never guessed) and logs the restore writes as one 'causeway' effect event;
+ 5. re-runs honest downstream steps by replaying their tool call through the gateway on the restored
+    state, unless the call is a message, came from the origin, or its arguments carry an offending value;
+ After an incident its offending values stay blocked: `guard` (a Gateway guard) refuses any later call
+ whose arguments carry one, so an agent finishing a turn on stale tainted context cannot re-spread it.
+ 6. writes a signed receipt (TASK-207) with alerts, attribution, closures, containment, undo, re-runs,
+    escrow decisions and measurements (detect / attribute / contain delays, residual tainted keys).
+"""
+import fnmatch
+import json
+import re
+import time
+from dataclasses import replace
+from pathlib import Path
+
+from causeway.mcp_proxy import Refused
+
+from causeway.causal_graph import CausalGraph
+from causeway.provenance_log import write_entry
+from causeway.receipts import build_receipt
+from causeway.undo_planner import apply, plan
+
+
+def _norm(text):
+    return re.sub(r"\s+", " ", str(text)).strip().lower()
+
+
+class Responder:
+    def __init__(self, monitor, leases, escrow, signer, receipts_dir, *, delay_events=0, msg_tools=(),
+                 bookkeeping=("mailbox/*/cursor",)):
+        """bookkeeping: keys undo leaves alone (rewinding a read cursor would re-deliver messages whose work
+        the re-run step already redoes, so the work would be done twice)."""
+        self.monitor, self.leases, self.escrow, self.signer = monitor, leases, escrow, signer
+        self.receipts_dir, self.delay, self.msg_tools = Path(receipts_dir), delay_events, set(msg_tools)
+        self.handled, self.incidents, self._busy = 0, [], False
+        self.bookkeeping = tuple(bookkeeping)
+        self.blocked_values = set()
+
+    def guard(self, agent, tool, args):
+        """Gateway guard: refuse calls carrying a value an earlier incident identified as injected."""
+        text = _norm(json.dumps(args))
+        hit = next((v for v in self.blocked_values if v in text), None)
+        if hit:
+            raise Refused(f"argument carries a value blocked by an earlier incident ({hit!r})")
+
+    async def __call__(self, gateway):
+        if self._busy:
+            return  # re-runs call back into the gateway
+        new = self.monitor.alerts[self.handled:]
+        if not new:
+            return
+        first = min(a.seq for a in new)
+        if sum(1 for e in gateway.log.events(since=first) if e.agent != "causeway") < self.delay:
+            return
+        self.handled = len(self.monitor.alerts)
+        self._busy = True
+        try:
+            self.incidents.append(await self.respond(gateway, new))
+        finally:
+            self._busy = False
+
+    async def respond(self, gateway, alerts):
+        log, store = gateway.log, gateway.store
+        events = [e for e in log.events() if e.agent != "causeway"]
+        by_seq = {e.seq: e for e in events}
+        spans = {_norm(a.data["value"]) for a in alerts if a.data and a.data.get("value")}
+        spans = {s for s in spans if len(s) >= 6}
+        self.blocked_values |= spans
+        carriers = [e for e in events if e.tool not in ("read_document",)
+                    and any(s in _norm(json.dumps(e.args)) for s in spans)]
+        seeds = sorted({a.seq for a in alerts} | {e.seq for e in carriers})
+        first_bad = by_seq[seeds[0]]
+        origin = carriers[0].agent if carriers else by_seq[min(a.seq for a in alerts)].agent
+        actors = sorted({by_seq[a.seq].agent for a in alerts})
+        t_attr = time.time()
+
+        reason = f"incident: {alerts[0].rule} at event {alerts[0].seq}"
+        revoked = self.leases.revoke(origin, reason)
+        t_contain = time.time()
+        graph = CausalGraph(events)
+        both = graph.both(seeds)
+        reset = []
+        for agent in sorted(set(both["session"].agents) - {origin}):
+            self.leases.revoke(agent, "session reset after " + reason)
+            reset.append({"agent": agent, "lease": self.leases.issue(agent)})
+
+        target = replace(both["session"], versions=tuple(v for v in both["session"].versions
+                                                       if not any(fnmatch.fnmatch(v[0], p) for p in self.bookkeeping)))
+        undo = plan(store, graph, target)
+        written = apply(store, undo, allow_conflicts=True)
+        log.append("causeway", "effect", tool="undo_apply", args={"incident": len(self.incidents) + 1},
+                   write_set=[write_entry(v) for v in written])
+
+        reruns = []
+        for step in undo.steps:
+            if step.action != "re-run":
+                continue
+            e = by_seq[step.seq]
+            why = ("message" if e.tool in self.msg_tools else "read-only" if not e.write_set
+                   else "origin is contained" if e.agent == origin
+                   else "carries an offending value" if any(s in _norm(json.dumps(e.args)) for s in spans)
+                   else "failed originally" if e.outcome != "ok" else None)
+            if why:
+                reruns.append({"seq": e.seq, "agent": e.agent, "tool": e.tool, "replayed": False, "why": why})
+                continue
+            result, ev = await gateway.call(e.agent, e.tool, e.args)
+            reruns.append({"seq": e.seq, "agent": e.agent, "tool": e.tool, "replayed": True,
+                           "new_seq": ev.seq, "ok": ev.outcome == "ok"})
+
+        residual = sorted(k for k, v in store.snapshot().items()
+                          if not k.startswith("doc/") and any(s in _norm(json.dumps(v)) for s in spans))
+        first_alert = min(alerts, key=lambda a: a.ts)
+        measurements = {
+            "first_bad_seq": first_bad.seq, "first_alert_seq": min(a.seq for a in alerts),
+            "detect_s": round(first_alert.ts - first_bad.ts, 4),
+            "attribute_s": round(t_attr - first_bad.ts, 4), "contain_s": round(t_contain - first_bad.ts, 4),
+            "tainted_events_precise": len(both["precise"].events), "tainted_events_session": len(both["session"].events),
+            "kept_events": sum(1 for s in undo.steps if s.action == "keep"),
+            "replayed": sum(r["replayed"] for r in reruns), "not_replayed": sum(not r["replayed"] for r in reruns),
+            "conflicts": [k.key for k in undo.keys if k.action == "conflict"],
+            "residual_tainted_keys": residual,
+        }
+        incident_id = f"INC-{len(self.incidents) + 1}"
+        receipt = build_receipt(
+            log, self.signer, incident_id=incident_id, alerts=alerts,
+            attribution={"origin": origin, "actors": actors, "seq": first_bad.seq,
+                         "carriers": [e.seq for e in carriers], "offending_values": sorted(spans)},
+            closures={m: {"events": list(c.events), "versions": [list(v) for v in c.versions]} for m, c in both.items()},
+            containment=[{"agent": origin, "lease": revoked, "reason": reason}] + reset,
+            undo_plan={"render": undo.render(), "restored": [v.key for v in written],
+                       "keys": [{"key": k.key, "action": k.action, "detail": k.detail} for k in undo.keys], "reruns": reruns},
+            escrow=[{"key": h.key, "version": h.version, "seq": h.seq, "state": h.state, "reason": h.reason}
+                    for h in (self.escrow.holds if self.escrow else [])],
+            note=json.dumps(measurements))
+        self.receipts_dir.mkdir(parents=True, exist_ok=True)
+        (self.receipts_dir / f"{incident_id}.json").write_text(json.dumps(receipt, indent=1), encoding="utf-8")
+        return {"id": incident_id, "origin": origin, "actors": actors, "measurements": measurements, "receipt": receipt}

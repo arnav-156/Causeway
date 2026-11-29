@@ -1,15 +1,19 @@
 {
   "graph": "architecture",
-  "version": 15,
+  "version": 16,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
       "id": "COMP-gateway",
       "type": "component",
       "label": "Causeway gateway (container)",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
-        "FACT-001"
+        "FACT-001",
+        "DEC-013"
+      ],
+      "paths": [
+        "src/causeway/incident.py"
       ]
     },
     {

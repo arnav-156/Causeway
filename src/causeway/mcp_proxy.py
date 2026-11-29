@@ -36,10 +36,11 @@ def _result(text, error=False):
 
 class Gateway:
     def __init__(self, store_path, log, backends, *, identity_params=None, msg_tools=(), guards=(), lease_of=None,
-                 observers=()):
+                 observers=(), after_call=()):
         """backends: {name: (script_or_command_list, extra_env)}; identity_params: {tool: param};
         lease_of: agent -> current lease id (recorded on every event; e.g. LeaseManager.active);
-        observers: callables(event, store) run after each event is logged (e.g. detectors.Monitor)."""
+        observers: callables(event, store) run after each event is logged (e.g. detectors.Monitor);
+        after_call: async callables(gateway) run after the call, outside the lock (e.g. incident response)."""
         self.store_path, self.log = store_path, log
         self.store = StateStore(store_path)  # the proxy's own view; its reads are not journaled
         self.backends = backends
@@ -48,6 +49,7 @@ class Gateway:
         self.guards = list(guards)
         self.lease_of = lease_of
         self.observers = list(observers)
+        self.after_call = list(after_call)
         self.sessions, self.owner, self.tools = {}, {}, []
         self._lock = asyncio.Lock()
 
@@ -108,6 +110,8 @@ class Gateway:
                                     write_set=[write_entry(v) for v in writes])
             for observe in self.observers:  # detectors see each event in order, before the next call
                 observe(event, self.store)
+        for hook in self.after_call:  # may call back into the gateway (re-runs), so not under the lock
+            await hook(self)
         return result, event
 
 
