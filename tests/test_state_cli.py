@@ -20,9 +20,10 @@ STATE = "state/execution_state.json"
 @pytest.fixture
 def root(tmp_path):
     # same copy as tests/test_framework.py::root
-    for d in ("framework", "context", "graphs", "state", "docs", ".claude", "tests", "src", "spikes"):
-        if (REPO / d).exists():  # src/ and spikes/ hold files owned by done tasks
-            shutil.copytree(REPO / d, tmp_path / d, ignore=shutil.ignore_patterns(
+    skip = {".git", ".pytest_cache", "__pycache__"}
+    for d in REPO.iterdir():  # every top-level directory: done tasks may own files anywhere
+        if d.is_dir() and d.name not in skip and not d.name.startswith(".venv"):
+            shutil.copytree(d, tmp_path / d.name, ignore=shutil.ignore_patterns(
                 "__pycache__", "checkpoints", "reports", ".venv*", "proxy_events.jsonl"))
     for f in REPO.iterdir():  # every top-level file (CLAUDE.md, .gitignore, lock files owned by done tasks)
         if f.is_file():

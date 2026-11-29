@@ -1,6 +1,6 @@
 {
   "graph": "architecture",
-  "version": 12,
+  "version": 13,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
@@ -81,27 +81,36 @@
       "id": "COMP-detector-invariants",
       "type": "component",
       "label": "State-rule detector",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-004"
+      ],
+      "paths": [
+        "src/causeway/detectors.py"
       ]
     },
     {
       "id": "COMP-detector-spend",
       "type": "component",
       "label": "Per-agent spending-limit detector",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-004"
+      ],
+      "paths": [
+        "src/causeway/detectors.py"
       ]
     },
     {
       "id": "COMP-detector-taint",
       "type": "component",
       "label": "Untrusted-span taint detector",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-004"
+      ],
+      "paths": [
+        "src/causeway/detectors.py"
       ]
     },
     {

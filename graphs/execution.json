@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 24,
+  "version": 30,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -216,19 +216,46 @@
       "id": "TASK-201",
       "type": "task",
       "label": "State-rule detector",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-022"
+        ]
+      },
+      "paths": [
+        "src/causeway/detectors.py",
+        "tests/test_detectors.py"
+      ]
     },
     {
       "id": "TASK-202",
       "type": "task",
       "label": "Spending-limit detector",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-023"
+        ]
+      },
+      "paths": [
+        "src/causeway/detectors.py",
+        "tests/test_detectors.py"
+      ]
     },
     {
       "id": "TASK-203",
       "type": "task",
       "label": "Untrusted-span taint detector",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-024"
+        ]
+      },
+      "paths": [
+        "src/causeway/detectors.py",
+        "tests/test_detectors.py"
+      ]
     },
     {
       "id": "TASK-204",

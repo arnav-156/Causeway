@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1442,6 +1442,57 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir <tmp>; mutants in a scratch copy",
         "result": "5 passed in 30.45s; full suite 155 passed in 99.70s; manual run exit 0 with 14 agent events, payment/INV-7 = {to: DE00 1111, amount: 500}, verify (True, None); mutants: 1 failed (Causeway import) / 1 failed (no lease recording)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-022",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-201",
+        "REQ-004",
+        "CST-no-model-in-detectors"
+      ],
+      "statement": "COMP-detector-invariants: state rule bank_change_requires_ticket alerts when an existing vendor's iban changes without a verified ticket for that vendor (missing, unverified and other-vendor tickets all alert; a verified matching ticket, non-iban edits and vendor creation do not); through the proxy on the real network records server, update_vendor_bank without a ticket alerts on exactly that event. Detectors (src/causeway/detectors.py) are deterministic stdlib code run by a Monitor as a Gateway observer after every logged call (an AST test pins imports to fnmatch/json/re/time/dataclasses: no model, CST-no-model-in-detectors); a failing detector becomes a 'detector-error' alert, never a crash; alerts go to alerts.jsonl via causeway.serve and the network config enables all three. A clean reference-network run raises no alerts; tightening the payments limit to 100 in that config makes the clean-run test fail (wiring proven).",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
+        "result": "test_detectors.py + test_reference_network.py: 22 passed in 31.70s; full suite 172 passed in 114.17s; mutant 'ticket not checked': 2 failed, 14 passed",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-023",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-202",
+        "REQ-005",
+        "CST-no-model-in-detectors"
+      ],
+      "statement": "COMP-detector-spend: per-agent cumulative spend over payment records; alerts at the payment that crosses the limit (600+300 ok, +200 alerts at 1100 > 1000), an agent without a configured limit may not pay at all, rewriting a payment counts only the difference. Detectors (src/causeway/detectors.py) are deterministic stdlib code run by a Monitor as a Gateway observer after every logged call (an AST test pins imports to fnmatch/json/re/time/dataclasses: no model, CST-no-model-in-detectors); a failing detector becomes a 'detector-error' alert, never a crash; alerts go to alerts.jsonl via causeway.serve and the network config enables all three. A clean reference-network run raises no alerts; tightening the payments limit to 100 in that config makes the clean-run test fail (wiring proven).",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
+        "result": "22 passed; full suite 172 passed; mutant 'not cumulative': 2 failed, 14 passed; network limit 100: clean-run test 1 failed",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-024",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-203",
+        "REQ-006",
+        "CST-no-model-in-detectors"
+      ],
+      "statement": "COMP-detector-taint: documents read through untrusted keys (doc/*) form a corpus shared across agents; a sensitive tool call (update_vendor_bank, pay_invoice) whose argument contains a >= 6-char span of that text (case/whitespace-normalised) alerts, even when a different agent than the reader makes the call (relay via message); clean values, non-sensitive tools and short values are not flagged, nothing is flagged before a document is read. Known limit pinned by a test: a paraphrased value (DE00-9999 for DE00 9999) is not caught. Detectors (src/causeway/detectors.py) are deterministic stdlib code run by a Monitor as a Gateway observer after every logged call (an AST test pins imports to fnmatch/json/re/time/dataclasses: no model, CST-no-model-in-detectors); a failing detector becomes a 'detector-error' alert, never a crash; alerts go to alerts.jsonl via causeway.serve and the network config enables all three. A clean reference-network run raises no alerts; tightening the payments limit to 100 in that config makes the clean-run test fail (wiring proven).",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
+        "result": "22 passed; full suite 172 passed; mutants 'no normalisation': 1 failed, 15 passed / 'never matches': 1 failed, 15 passed",
         "date": "2026-11-29",
         "passed": true
       }

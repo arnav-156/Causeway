@@ -35,9 +35,11 @@ def _result(text, error=False):
 
 
 class Gateway:
-    def __init__(self, store_path, log, backends, *, identity_params=None, msg_tools=(), guards=(), lease_of=None):
+    def __init__(self, store_path, log, backends, *, identity_params=None, msg_tools=(), guards=(), lease_of=None,
+                 observers=()):
         """backends: {name: (script_or_command_list, extra_env)}; identity_params: {tool: param};
-        lease_of: agent -> current lease id (recorded on every event; e.g. LeaseManager.active)."""
+        lease_of: agent -> current lease id (recorded on every event; e.g. LeaseManager.active);
+        observers: callables(event, store) run after each event is logged (e.g. detectors.Monitor)."""
         self.store_path, self.log = store_path, log
         self.store = StateStore(store_path)  # the proxy's own view; its reads are not journaled
         self.backends = backends
@@ -45,6 +47,7 @@ class Gateway:
         self.msg_tools = set(msg_tools)
         self.guards = list(guards)
         self.lease_of = lease_of
+        self.observers = list(observers)
         self.sessions, self.owner, self.tools = {}, {}, []
         self._lock = asyncio.Lock()
 
@@ -103,6 +106,8 @@ class Gateway:
             event = self.log.append(agent, kind, tool=name, args=args, outcome=outcome, lease=lease,
                                     read_set=[read_entry(k, v) for k, v in reads],
                                     write_set=[write_entry(v) for v in writes])
+            for observe in self.observers:  # detectors see each event in order, before the next call
+                observe(event, self.store)
         return result, event
 
 

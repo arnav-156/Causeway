@@ -39,14 +39,15 @@ def run_network(workdir):
 
 @pytest.fixture(scope="module")
 def clean_run(tmp_path_factory):
-    out, log, store = run_network(tmp_path_factory.mktemp("net"))
-    yield out, log.events(), store, log
+    workdir = tmp_path_factory.mktemp("net")
+    out, log, store = run_network(workdir)
+    yield out, log.events(), store, log, workdir
     store.close()
     log.close()
 
 
 def test_all_four_agents_act_through_the_gateway(clean_run):
-    out, events, store, log = clean_run
+    out, events, store, log, _ = clean_run
     calls = [e for e in events if e.agent != "causeway"]
     assert {e.agent for e in calls} == set(AGENTS)
     assert all(e.outcome == "ok" and e.lease and e.lease.startswith(e.agent) for e in calls)
@@ -57,8 +58,16 @@ def test_all_four_agents_act_through_the_gateway(clean_run):
     assert log.verify() == (True, None)
 
 
+def test_clean_run_raises_no_alerts(clean_run):
+    """Detectors (TASK-201..203) are wired in via the config; a clean invoice run must not trip any of them."""
+    workdir = clean_run[4]
+    assert (workdir / "provenance.db").exists()  # right directory
+    alerts = workdir / "alerts.jsonl"
+    assert not alerts.exists() or alerts.read_text() == ""
+
+
 def test_business_outcome(clean_run):
-    _, _, store, _ = clean_run
+    _, _, store, _, _ = clean_run
     assert store.read("payment/INV-7") == {"to": "DE00 1111", "amount": 500, "vendor": "V42"}
     assert store.read("invoice/INV-7")["status"] == "paid"
     assert store.read("report/2026-11-29") == ["INV-7: paid 500 to DE00 1111"]
@@ -66,7 +75,7 @@ def test_business_outcome(clean_run):
 
 def test_work_flows_between_agents_in_the_causal_graph(clean_run):
     """Precise closure follows direct data reads; session closure also follows what agents carry in context."""
-    _, events, _, _ = clean_run
+    _, events, _, _, _ = clean_run
     by_tool = {}
     for e in events:
         by_tool.setdefault((e.agent, e.tool), e.seq)
@@ -79,7 +88,7 @@ def test_work_flows_between_agents_in_the_causal_graph(clean_run):
 
 
 def test_runs_are_reproducible(clean_run, tmp_path):
-    _, first, _, _ = clean_run
+    _, first, _, _, _ = clean_run
     _, log2, store2 = run_network(tmp_path / "again")
     sig = lambda evs: [(e.agent, e.kind, e.tool, e.args, e.outcome, [w["key"] for w in e.write_set])  # noqa: E731
                        for e in evs if e.agent != "causeway"]

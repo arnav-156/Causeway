@@ -2,17 +2,20 @@
 
     python -m causeway.serve CONFIG.json --workdir DIR --port PORT
 
-Config: {"agents": [...], "backends": {name: {"cmd": [...], "env": {...}}}, "seed": {key: value}}
+Config: {"agents": [...], "backends": {name: {"cmd": [...], "env": {...}}}, "seed": {key: value},
+         "detectors": {"state_rules": [...], "spend_limits": {...}, "taint": {...}}}
 Paths in "cmd" may use {python} (this interpreter) and {root} (directory of the config file).
 State, provenance log and leases go to DIR (state.db, provenance.db, leases.db). Seed values are written
 to the state store before any agent connects (as agent "seed"; they are the world's starting state, not
-events). Every configured agent gets a lease; the mailbox is always attached.
+events). Every configured agent gets a lease; the mailbox is always attached. Detector alerts go to
+DIR/alerts.jsonl.
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
+from causeway.detectors import Monitor, from_config
 from causeway.leases import LeaseManager
 from causeway.mailbox_server import IDENTITY_PARAMS, MSG_TOOLS
 from causeway.mcp_proxy import Gateway, build_app
@@ -37,8 +40,9 @@ def build(config_path, workdir):
     fill = {"python": sys.executable, "root": str(config_path.parent)}
     backends = {name: ([part.format(**fill) for part in b["cmd"]], b.get("env")) for name, b in cfg["backends"].items()}
     backends["mailbox"] = ([sys.executable, "-m", "causeway.mailbox_server"], {"CAUSEWAY_AGENTS": ",".join(agents)})
+    monitor = Monitor(from_config(cfg.get("detectors", {})), sink=str(workdir / "alerts.jsonl"))
     gateway = Gateway(str(state), log, backends, identity_params=IDENTITY_PARAMS, msg_tools=MSG_TOOLS,
-                      guards=[leases.guard], lease_of=leases.active)
+                      guards=[leases.guard], lease_of=leases.active, observers=[monitor])
     return gateway, agents
 
 
