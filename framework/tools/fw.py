@@ -132,6 +132,20 @@ class Repo:
         status = run("status", "--porcelain")
         return head, (len(status.splitlines()) if status is not None else None)
 
+    def state_only_since(self, ref, head):
+        """True if head descends from ref and nothing outside state/ changed between them.
+
+        Committing state/execution_state.json always moves HEAD past the ref it records,
+        so a saved ref one or more state-only commits behind HEAD is not drift.
+        """
+        if not ref or not head:
+            return False
+        run = lambda *a: subprocess.run(["git", *a], cwd=self.root, capture_output=True, text=True)
+        if run("merge-base", "--is-ancestor", ref, head).returncode != 0:
+            return False
+        r = run("diff", "--name-only", ref, head)
+        return r.returncode == 0 and all(f.startswith("state/") for f in r.stdout.splitlines())
+
     def task_summary(self):
         s = {k: [] for k in self.vocab["statuses"]["task"]}
         for n in self.graph("execution")["nodes"]:
@@ -433,7 +447,9 @@ def resume(repo):
     problems = []
     st = repo.read(repo.state_path)
     head, dirty = repo.git()
-    if head != st["git_ref"]:
+    if head != st["git_ref"] and repo.state_only_since(st["git_ref"], head):
+        print(f"git HEAD {head[:7]} is ahead of state ref {st['git_ref'][:7]} by state-only commits (ok)")
+    elif head != st["git_ref"]:
         problems.append(f"git HEAD moved: state={st['git_ref']} actual={head}")
     for g in GRAPHS:
         if repo.graph(g)["version"] != st["graph_versions"].get(g):

@@ -3,13 +3,18 @@
   "project": "Causeway",
   "phase": "PH-0",
   "current_task": null,
-  "notes": [],
+  "notes": [
+    {
+      "at": "2026-11-28T03:10:52+00:00",
+      "note": "initial commit 16e4cbb"
+    }
+  ],
   "last_check": {
-    "at": "2026-11-27T17:17:37+00:00",
+    "at": "2026-11-29T03:57:41+00:00",
     "errors": 0,
     "warnings": 0
   },
-  "context_version": 4,
+  "context_version": 5,
   "graph_versions": {
     "knowledge": 2,
     "requirements": 2,
@@ -17,8 +22,8 @@
     "dependency": 2,
     "execution": 4
   },
-  "git_ref": null,
-  "git_dirty": 9,
+  "git_ref": "16e4cbb2dc756094a867f14e40106bc8054755f5",
+  "git_dirty": 6,
   "task_summary": {
     "pending": [
       "TASK-101",
@@ -47,5 +52,5 @@
       "TASK-000"
     ]
   },
-  "updated_at": "2026-11-27T18:11:25+00:00"
+  "updated_at": "2026-11-29T03:57:25+00:00"
 }

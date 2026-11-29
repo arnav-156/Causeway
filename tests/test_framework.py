@@ -250,6 +250,21 @@ def test_state_persists_and_resume_detects_drift(root, capsys):
     assert "task statuses differ" in capsys.readouterr().out
 
 
+def test_resume_accepts_state_only_commits_after_saved_ref(root, capsys):
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                    cwd=root, check=True, capture_output=True)
+    git("init", "-q")
+    git("add", "-A"); git("commit", "-qm", "base")
+    fw.sync(fw.Repo(root))  # records base HEAD as git_ref
+    git("add", "-A"); git("commit", "-qm", "state only")  # HEAD now past the recorded ref
+    assert fw.resume(fw.Repo(root)) is True
+    assert "state-only commits (ok)" in capsys.readouterr().out
+    (root / "framework" / "extra.txt").write_text("x")
+    git("add", "-A"); git("commit", "-qm", "non-state change")
+    assert fw.resume(fw.Repo(root)) is False
+    assert "git HEAD moved" in capsys.readouterr().out
+
+
 # ------------------------------------------------------------------ queries
 
 def test_impact_follows_semantics(root, capsys):

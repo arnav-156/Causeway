@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -534,6 +534,20 @@
         "FACT-009"
       ],
       "resolution": "Same role; use the abstract's name 'records'."
+    },
+    {
+      "id": "VER-006",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "statement": "fw.py resume treats a saved git_ref as current when HEAD descends from it and only state/ files changed since (state committed after recording the ref); any other change still reports 'git HEAD moved'. Full suite still passes.",
+      "refs": [
+        "TASK-000"
+      ],
+      "verification": {
+        "command": "python -m pytest -q  (and -k resume_accepts)",
+        "result": "48 passed in 36.40s; 1 passed, 47 deselected in 5.14s",
+        "date": "2026-11-29"
+      }
     }
   ]
 }
