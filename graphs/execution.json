@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 6,
+  "version": 16,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -116,7 +116,19 @@
       "id": "TASK-103",
       "type": "task",
       "label": "Versioned state store with pre-images",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-014"
+        ]
+      },
+      "paths": [
+        "src/causeway/state_store.py",
+        "tests/test_state_store.py"
+      ],
+      "evidence": [
+        "DEC-009"
+      ]
     },
     {
       "id": "TASK-104",
@@ -134,7 +146,16 @@
       "id": "TASK-106",
       "type": "task",
       "label": "Hash-chained provenance log with read/write sets",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-015"
+        ]
+      },
+      "paths": [
+        "src/causeway/provenance_log.py",
+        "tests/test_provenance_log.py"
+      ]
     },
     {
       "id": "TASK-107",
@@ -164,13 +185,35 @@
       "id": "TASK-204",
       "type": "task",
       "label": "Causal graph and taint closure",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-016"
+        ]
+      },
+      "paths": [
+        "src/causeway/causal_graph.py",
+        "tests/test_causal_graph.py"
+      ]
     },
     {
       "id": "TASK-205",
       "type": "task",
       "label": "Dry-run undo planner and apply/re-run",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-017"
+        ]
+      },
+      "paths": [
+        "src/causeway/undo_planner.py",
+        "tests/test_undo_planner.py",
+        "tests/conftest.py"
+      ],
+      "evidence": [
+        "DEC-010"
+      ]
     },
     {
       "id": "TASK-206",
@@ -211,12 +254,15 @@
     {
       "id": "TASK-108",
       "type": "task",
-      "status": "pending",
+      "status": "done",
       "label": "Stack feasibility spike: FunctionModel agent -> proxy (identity from config) -> tool write + mailbox round trip",
       "description": "Pin exact versions of mcp, pydantic-ai-slim[mcp] (and fastmcp if used) in per-component requirements files; on Windows with no API key show one recorded run where a scripted Pydantic AI agent calls a tool through the proxy, the proxy log carries the configured agent id, and a tool write and a mailbox send/read appear as write/read events. Settles HYP-004..006 and the proxy library (DEP-fastmcp vs hand-written).",
       "attrs": {
         "needs": "user approval to download and install pinned packages",
-        "timebox": "1 day"
+        "timebox": "1 day",
+        "verified_by": [
+          "VER-013"
+        ]
       },
       "evidence": [
         "HYP-004",
@@ -224,7 +270,16 @@
         "HYP-006",
         "DEC-005",
         "DEC-006",
-        "DEC-007"
+        "DEC-007",
+        "DEC-008"
+      ],
+      "paths": [
+        "spikes/task108/tool_server.py",
+        "spikes/task108/mailbox_server.py",
+        "spikes/task108/proxy.py",
+        "spikes/task108/agents.py",
+        "spikes/task108/run_spike.py",
+        "spikes/task108/requirements.lock"
       ]
     }
   ],
@@ -717,11 +772,6 @@
     {
       "source": "TASK-108",
       "target": "DEP-agent-framework",
-      "relation": "uses"
-    },
-    {
-      "source": "TASK-108",
-      "target": "DEP-fastmcp",
       "relation": "uses"
     },
     {

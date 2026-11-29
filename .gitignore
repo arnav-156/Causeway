@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 state/reports/
 .claude/settings.local.json
+.venv*/
+spikes/**/*.jsonl

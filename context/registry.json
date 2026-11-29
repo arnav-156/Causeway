@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 13,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1003,11 +1003,12 @@
     {
       "id": "HYP-004",
       "kind": "hypothesis",
-      "status": "open",
+      "status": "supported",
       "refs": [
         "CLM-018",
         "CLM-019",
-        "TASK-108"
+        "TASK-108",
+        "VER-013"
       ],
       "statement": "A Pydantic AI agent driven by a scripted FunctionModel can call MCP tools through the Causeway proxy end to end with no provider API key and no outbound model request. Test: TASK-108 spike on Windows with ALLOW_MODEL_REQUESTS=False.",
       "created": "2026-11-29"
@@ -1015,11 +1016,12 @@
     {
       "id": "HYP-005",
       "kind": "hypothesis",
-      "status": "open",
+      "status": "supported",
       "refs": [
         "CLM-025",
         "CLM-026",
-        "TASK-108"
+        "TASK-108",
+        "VER-013"
       ],
       "statement": "An MCP proxy in Python (FastMCP create_proxy + on_call_tool middleware, or a hand-written pass-through on the mcp SDK) sees and can block every tool call and attributes it to the agent identified by its per-agent endpoint or token configuration. Test: TASK-108 spike log shows the configured agent id on each proxied call.",
       "created": "2026-11-29"
@@ -1027,9 +1029,10 @@
     {
       "id": "HYP-006",
       "kind": "hypothesis",
-      "status": "open",
+      "status": "supported",
       "refs": [
-        "TASK-108"
+        "TASK-108",
+        "VER-013"
       ],
       "statement": "send_message/read_inbox calls to a mailbox MCP server behind the proxy appear in the proxy log as write/read events on mailbox keys, so every inter-agent message is captured. Test: TASK-108 spike round trip; later a drill asserts every state change has a proxy event.",
       "created": "2026-11-29"
@@ -1211,6 +1214,144 @@
         "passed": true
       },
       "created": "2026-11-29"
+    },
+    {
+      "id": "VER-013",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-108",
+        "HYP-004",
+        "HYP-005",
+        "HYP-006"
+      ],
+      "statement": "TASK-108 spike on Windows, no *_API_KEY in the environment, ALLOW_MODEL_REQUESTS=False: two unmodified Pydantic AI agents (scripted FunctionModel policies) reach a records tool server and a mailbox server only through a hand-written Causeway proxy on mcp 2.3.0 (one endpoint per agent). The proxy logged all calls as read/write events with the agent identity taken from the endpoint, injected the mailbox sender/reader itself (a raw MCP client forging sender='payments' on intake's endpoint was logged as intake), hid those parameters from the agents' tool lists, and refused an unknown agent endpoint (404). The message was delivered and the record read back. The first run that included the negative checks reported 10/11 because the HYP-004 check compared the full output dict (harness bug, fixed); the stack itself never failed. Not shown: that ALLOW_MODEL_REQUESTS=False blocks a real provider model (no provider package installed).",
+      "verification": {
+        "command": "spikes/task108/.venv/Scripts/python spikes/task108/run_spike.py",
+        "result": "spike: 11/11 checks passed (exit 0), repeated: 11/11. Events: 1 intake write_record write [vendor/42/bank]; 2 intake send_message write [mailbox/payments/1] sender=intake; 3 payments read_inbox read [mailbox/payments] reader=payments; 4 payments read_record read [vendor/42/bank]; 5 intake send_message (forged sender=payments) logged sender=intake. listed_tools: read_inbox:, read_record:key, send_message:to,body, write_record:key,value; unknown endpoint 404.",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "FACT-016",
+      "kind": "fact",
+      "created": "2026-11-29",
+      "statement": "Spike environment (spikes/task108/.venv, Python 3.13.5): pip resolved mcp 2.3.0, mcp-types 2.3.0, pydantic-ai-slim 2.77.0, fastmcp-slim 4.2.6, starlette 1.10.0, uvicorn 0.55.0 (full pin list in spikes/task108/requirements.lock, 50 packages). fastmcp-slim is client-only: fastmcp.server.proxy is absent. In mcp 2.x FastMCP is renamed MCPServer (mcp.server.mcpserver); pydantic_ai MCPServerStreamableHTTP was removed in V2 in favour of MCPToolset(url, headers=, auth=).",
+      "provenance": {
+        "observed": {
+          "command": "pip install mcp==2.3.0 pydantic-ai-slim[mcp]==2.77.0; pip freeze > requirements.lock; python -c import probes (fastmcp.server.proxy, mcp.server.fastmcp, pydantic_ai.mcp)",
+          "date": "2026-11-29",
+          "output": "Successfully installed ... fastmcp-slim-4.2.6 ... mcp-2.3.0 ... pydantic-ai-slim-2.77.0 ...; ERR fastmcp.server.proxy ModuleNotFoundError; ERR mcp.server.fastmcp: 'This is mcp 2.x, where FastMCP was renamed to MCPServer'; ImportError: pydantic_ai.mcp.MCPServerStreamableHTTP was removed in Pydantic AI V2: use MCPToolset; fastmcp.server.proxy present: False"
+        }
+      }
+    },
+    {
+      "id": "DEC-008",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-013",
+        "FACT-016",
+        "DEC-007",
+        "TASK-108"
+      ],
+      "statement": "The Causeway MCP proxy is hand-written on the official mcp 2.x SDK (low-level Server with on_list_tools/on_call_tool + StreamableHTTPSessionManager, one endpoint per agent, backends via stdio ClientSession). FastMCP is not used.",
+      "rationale": "Settles the open point in DEC-007 (orchestrator, within the user-approved TASK-108 spike). The installed fastmcp-slim is client-only (FACT-016), so FastMCP's proxy would need another dependency; the hand-written pass-through met every spike check in about 150 lines (VER-013), keeps one SDK, and keeps identity injection and event logging in our own code."
+    },
+    {
+      "id": "DEC-009",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "CLM-013",
+        "FACT-012",
+        "TASK-103",
+        "TASK-104"
+      ],
+      "statement": "Pre-images come from the state store: the reference network's tool servers keep their state in Causeway's append-only versioned store (COMP-state-store), which records each write's new value and the value it replaced; the proxy does not need per-tool read-before-write key maps.",
+      "rationale": "Resolves ADR-001 open question 4 within the user-approved TASK-103. Matches the report's interception point (3), 'a state API that returns pre-images, using a versioned SQLite ... table where each write stores its before and after values' (CLM-013, advisory). Tool servers are part of the reference network we build, not agents, so CST-no-agent-modification is unaffected. Alternative (proxy reads before each write via a declared key map) kept as fallback if a third-party tool server cannot use the store."
+    },
+    {
+      "id": "VER-014",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-103",
+        "REQ-003"
+      ],
+      "statement": "COMP-state-store implemented (src/causeway/state_store.py, stdlib sqlite3): append-only versions per key with pre-image, agent and provenance seq; restore appends the pre-image (history kept); writes_after exposes conflicts for the undo planner; delete is a tombstone; snapshot now or as of a global revision; persists across reopen; versions stay contiguous under 4 concurrent writers; non-JSON values and bad keys are rejected with nothing written. Mutation check: disabling pre-image capture fails 5 tests, blinding the conflict query fails 1. Framework test fixtures were updated to copy src/ and spikes/ and two tests made independent of live state (phase, existing src/).",
+      "verification": {
+        "command": "python -m pytest -q tests/test_state_store.py; python -m pytest -q; mutants in a scratch copy",
+        "result": "16 passed in 0.51s; full suite 102 passed in 40.48s; mutants: 5 failed, 11 passed / 1 failed, 15 passed",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-015",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-106",
+        "REQ-003"
+      ],
+      "statement": "COMP-provenance-log implemented (src/causeway/provenance_log.py, stdlib sqlite3 + sha256): gap-free append-only events carrying agent, kind, tool, args + order-independent args_hash, read set (key + version seen), write set (key, version, pre-image, post-image taken from StateStore versions), taint labels, parent events and lease; each row hash = sha256(prev_hash + canonical body). verify() detects an edited event, an edited event with recomputed hash (at the next link), a deleted event and a re-linked prev_hash; the chain continues across reopen and stays valid under 4 concurrent writers; invalid agent/kind/parents/non-JSON args are rejected with nothing appended. Mutation check: removing the hash comparison or the parent validation each fails a test. Not covered: cutting off the tail of the log (needs signed head, TASK-207); logging every proxied call is TASK-104's integration.",
+      "verification": {
+        "command": "python -m pytest -q tests/test_provenance_log.py; python -m pytest -q; mutants in a scratch copy",
+        "result": "14 passed in 0.59s; full suite 116 passed; mutants: 1 failed, 13 passed (no hash check) / 1 failed, 13 passed (no parent check)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-016",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-204",
+        "REQ-007"
+      ],
+      "statement": "COMP-causal-graph implemented (src/causeway/causal_graph.py, networkx): writer->reader edges on exact (key, version) plus parent links; forward taint closure from seed events in precise (data-flow) and session (over-approximation per agent lease/agent) modes, both reported (CLM-012). On the abstract's incident logged through the real StateStore + ProvenanceLog, the precise closure from the bad bank write is exactly {bad write, payment that read it, report that read the payment}; earlier, unrelated, honest-correction work and reads of the correction stay untainted; session mode adds exactly the bad agent's later note and the tainted reporter's later read. Closure is independent of event input order; ancestors() supports attribution. Mutation check: dropping transitive propagation fails 3 tests, dropping the session rule fails 1. Not covered: taint seeding from untrusted document spans (TASK-203) and undo planning (TASK-205).",
+      "verification": {
+        "command": "python -m pytest -q tests/test_causal_graph.py; python -m pytest -q; mutants in a scratch copy",
+        "result": "8 passed in 0.87s; full suite 124 passed; mutants: 3 failed, 5 passed (no transitive) / 1 failed, 7 passed (no session rule)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-010",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "CLM-012",
+        "REQ-008",
+        "REQ-018",
+        "TASK-205"
+      ],
+      "statement": "Revert rule per key: if the key's latest version is an honest (untainted) write, it is 'superseded' and left alone; if honest and tainted writes interleave with a tainted head, it is a 'conflict' that the applier refuses (or skips when explicitly allowed) instead of guessing; otherwise restore the pre-image of the first tainted version. Apply is refused as a whole if the store changed since the dry run.",
+      "rationale": "Made within the user-approved TASK-205. The report's rule (CLM-012, advisory) 'restore if no later honest write touched the key, else conflict' would flag an honest later correction as a conflict; when the latest write is honest the key is already clean, and every reader of the tainted versions is already in the closure, so leaving it keeps more honest work (REQ-018) without leaving taint behind. Refusing stale plans keeps the dry run truthful (REQ-008)."
+    },
+    {
+      "id": "VER-017",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-205",
+        "REQ-008",
+        "REQ-018"
+      ],
+      "statement": "COMP-undo-planner implemented (src/causeway/undo_planner.py). On the abstract's incident (shared fixture tests/conftest.py, real StateStore + ProvenanceLog + CausalGraph): the dry run writes nothing and marks bad write = restore, downstream payment and report = re-run, all other steps = keep; keys: bank details superseded by the honest fix, payment and report restored (deleted, as the tainted steps created them). Apply undoes exactly those, leaves all off-path keys unchanged (REQ-018), keeps history, calls the re-run hook for steps 3 then 4; session mode additionally undoes the bad agent's later note. A pre-existing key is restored to its pre-image. Interleaved honest/tainted writes are a conflict: apply refuses, or skips with allow_conflicts. A plan made stale by a later write is refused with nothing written. Mutation check: dropping the superseded rule fails 5 tests, dropping the stale check fails 1. Not covered: actually re-running agents (needs the reference network, TASK-102/208).",
+      "verification": {
+        "command": "python -m pytest -q tests/test_undo_planner.py; python -m pytest -q; mutants in a scratch copy",
+        "result": "7 passed in 0.81s; full suite 131 passed; mutants: 5 failed, 2 passed (no superseded rule) / 1 failed, 6 passed (no stale check)",
+        "date": "2026-11-29",
+        "passed": true
+      }
     }
   ]
 }

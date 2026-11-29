@@ -1,6 +1,6 @@
 {
   "graph": "dependency",
-  "version": 4,
+  "version": 5,
   "description": "External dependencies. The full dependency view is this file plus depends_on/uses edges stored with their source nodes (architecture, execution). 'external' = installed and observed; 'proposed' = planned, not installed or not chosen.",
   "nodes": [
     {
@@ -78,35 +78,39 @@
     {
       "id": "DEP-mcp-sdk",
       "type": "external_dependency",
-      "label": "MCP Python SDK 'mcp' 2.x (official; exact version pinned in TASK-108; not yet installed)",
-      "status": "accepted",
+      "label": "MCP Python SDK 'mcp' 2.3.0 (pinned in spikes/task108/requirements.lock)",
+      "status": "external",
       "evidence": [
         "DEC-005",
-        "CLM-015",
-        "FACT-011"
-      ]
+        "FACT-016",
+        "VER-013"
+      ],
+      "attrs": {
+        "version": "2.3.0"
+      }
     },
     {
       "id": "DEP-agent-framework",
       "type": "external_dependency",
-      "label": "Pydantic AI (pydantic-ai-slim[mcp]; exact version pinned in TASK-108; not yet installed)",
-      "status": "accepted",
+      "label": "Pydantic AI (pydantic-ai-slim[mcp] 2.77.0, pinned in spikes/task108/requirements.lock)",
+      "status": "external",
       "evidence": [
         "DEC-006",
-        "CLM-017",
-        "CLM-018",
-        "CLM-019"
-      ]
+        "FACT-016",
+        "VER-013"
+      ],
+      "attrs": {
+        "version": "2.77.0"
+      }
     },
     {
       "id": "DEP-fastmcp",
       "type": "external_dependency",
-      "status": "proposed",
-      "label": "FastMCP (create_proxy + on_call_tool middleware): candidate proxy base, chosen or dropped by TASK-108",
+      "status": "deprecated",
+      "label": "FastMCP proxy/middleware: not used (DEC-008; fastmcp-slim 4.2.6 is installed only as Pydantic AI's MCP client)",
       "evidence": [
-        "CLM-025",
-        "CLM-026",
-        "HYP-005"
+        "DEC-008",
+        "FACT-016"
       ]
     }
   ],

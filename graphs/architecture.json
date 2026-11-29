@@ -1,6 +1,6 @@
 {
   "graph": "architecture",
-  "version": 3,
+  "version": 8,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
@@ -19,7 +19,8 @@
       "status": "proposed",
       "evidence": [
         "FACT-001",
-        "DEC-007"
+        "DEC-007",
+        "DEC-008"
       ]
     },
     {
@@ -36,19 +37,26 @@
       "id": "COMP-state-store",
       "type": "component",
       "label": "Versioned state store returning pre-images",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
-        "CLM-012"
+        "CLM-012",
+        "DEC-009"
+      ],
+      "paths": [
+        "src/causeway/state_store.py"
       ]
     },
     {
       "id": "COMP-provenance-log",
       "type": "component",
       "label": "Hash-chained provenance log",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001",
         "CLM-008"
+      ],
+      "paths": [
+        "src/causeway/provenance_log.py"
       ]
     },
     {
@@ -91,19 +99,26 @@
       "id": "COMP-causal-graph",
       "type": "component",
       "label": "Causal graph and taint closure",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "CLM-012"
+      ],
+      "paths": [
+        "src/causeway/causal_graph.py"
       ]
     },
     {
       "id": "COMP-undo-planner",
       "type": "component",
       "label": "Dry-run undo planner and applier (restore / re-run / keep / conflict)",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001",
-        "CLM-012"
+        "CLM-012",
+        "DEC-010"
+      ],
+      "paths": [
+        "src/causeway/undo_planner.py"
       ]
     },
     {
@@ -615,11 +630,6 @@
     {
       "source": "COMP-message-bus",
       "target": "DEP-mcp-sdk",
-      "relation": "uses"
-    },
-    {
-      "source": "COMP-mcp-proxy",
-      "target": "DEP-fastmcp",
       "relation": "uses"
     },
     {
