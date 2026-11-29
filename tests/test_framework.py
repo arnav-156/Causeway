@@ -50,6 +50,13 @@ def node(obj, nid):
     return next(n for n in obj["nodes"] if n["id"] == nid)
 
 
+def add_unverified_task(g, tid="TASK-990"):
+    """A throwaway pending task, so tests never depend on which real tasks are still open."""
+    g["nodes"].append({"id": tid, "type": "task", "label": "test", "status": "pending"})
+    g["edges"].append({"source": tid, "target": "PH-0", "relation": "in_phase"})
+    return next(n for n in g["nodes"] if n["id"] == tid)
+
+
 # ------------------------------------------------------------------ baseline
 
 def test_real_repository_is_valid():
@@ -305,8 +312,8 @@ def test_task_done_requires_verified_outcome(root):
 
 
 def test_done_by_hand_without_evidence_is_error(root):
-    edit(root, "graphs/execution.json", lambda g: node(g, "TASK-303").update(status="done"))
-    assert any("TASK-303: done without verification" in e for e in errors(root))
+    edit(root, "graphs/execution.json", lambda g: add_unverified_task(g).update(status="done"))
+    assert any("TASK-990: done without verification" in e for e in errors(root))
 
 
 def test_state_persists_and_resume_detects_drift(root, capsys):
@@ -318,7 +325,9 @@ def test_state_persists_and_resume_detects_drift(root, capsys):
     snap = json.loads(cp.read_text())
     assert snap["state"]["current_task"] == "TASK-000" and snap["check"]["errors"] == 0
     assert fw.resume(fw.Repo(root)) is True  # fresh process view == persisted view
-    edit(root, "graphs/execution.json", lambda g: node(g, "TASK-303").update(status="in_progress"))
+    def flip(g):  # any task not already in progress, so this never depends on the live task states
+        next(n for n in g["nodes"] if n["type"] == "task" and n["status"] != "in_progress").update(status="in_progress")
+    edit(root, "graphs/execution.json", flip)
     assert fw.resume(fw.Repo(root)) is False
     assert "task statuses differ" in capsys.readouterr().out
 
@@ -447,9 +456,9 @@ def test_post_edit_ignores_unrelated_files(root):
 def test_stop_blocks_once_then_allows(root):
     fw.sync(fw.Repo(root))
     assert hook(root, "stop", {})[0] == 0
-    edit(root, "graphs/execution.json", lambda g: node(g, "TASK-303").update(status="done"))
+    edit(root, "graphs/execution.json", lambda g: add_unverified_task(g).update(status="done"))
     code, _, err = hook(root, "stop", {})
-    assert code == 2 and "TASK-303" in err
+    assert code == 2 and "TASK-990" in err
     assert hook(root, "stop", {"stop_hook_active": True})[0] == 0
 
 

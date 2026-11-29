@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 43,
+  "version": 45,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -389,7 +389,16 @@
       "id": "TASK-303",
       "type": "task",
       "label": "Results write-up including detector misses",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-031"
+        ]
+      },
+      "paths": [
+        "docs/RESULTS.md",
+        "tests/test_results_doc.py"
+      ]
     },
     {
       "id": "TASK-108",

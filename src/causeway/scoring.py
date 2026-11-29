@@ -108,6 +108,41 @@ def render(rows) -> str:
     return "\n".join(out)
 
 
+STRATEGY_ORDER = ("causeway", "no_gateway", "kill_all", "culprit_only")
+
+
+def summary_table(rows, title) -> str:
+    """Per-strategy totals over `rows` (TASK-303 write-up)."""
+    cols = ["strategy", "faults", "detected", "attribution correct", "clean (no residual, no bad money)",
+            "residual keys", "runs paying a bad account", "honest keys lost"]
+    out = [f"**{title}**", "", "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    for s in STRATEGY_ORDER:
+        rs = [r for r in rows if r["strategy"] == s]
+        if not rs:
+            continue
+        out.append("| " + " | ".join(str(x) for x in (
+            s, len(rs), sum(r["detected"] for r in rs), sum(bool(r["attribution_correct"]) for r in rs),
+            sum(r["residual"] == 0 and not r["money_to_bad"] for r in rs), sum(r["residual"] for r in rs),
+            sum(bool(r["money_to_bad"]) for r in rs), sum(r["honest_lost"] for r in rs))) + " |")
+    return "\n".join(out)
+
+
+def results_tables(rows) -> str:
+    """The generated block of docs/RESULTS.md: totals over all faults, over faults Causeway detected, per fault."""
+    detected = {r["fault"] for r in rows if r["strategy"] == "causeway" and r["detected"]}
+    per_fault = ["| fault | author | causeway | no_gateway | kill_all | culprit_only |", "|---|---|---|---|---|---|"]
+    for f in dict.fromkeys(r["fault"] for r in rows):
+        cells = []
+        for s in STRATEGY_ORDER:
+            r = next(x for x in rows if x["fault"] == f and x["strategy"] == s)
+            cells.append(("caught" if r["detected"] else "MISSED") + f", residual {r['residual']}, bad money {len(r['money_to_bad'])}, lost {r['honest_lost']}")
+        author = "unseen" if f.startswith("U") else "builders"
+        per_fault.append(f"| {f} | {author} | " + " | ".join(cells) + " |")
+    return "\n\n".join([summary_table(rows, f"All {len({r['fault'] for r in rows})} faults"),
+                        summary_table([r for r in rows if r["fault"] in detected], f"The {len(detected)} faults the detectors caught"),
+                        "**Per fault**", "\n".join(per_fault)])
+
+
 def main(argv=None):
     out = Path((argv or sys.argv[1:])[0])
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
