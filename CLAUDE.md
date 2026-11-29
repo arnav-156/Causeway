@@ -8,6 +8,7 @@ Gateway in front of an unmodified multi-agent network: records every read/write,
 - `state/execution_state.json` — phase, current task, versions, task summary (tracked, deterministic). Machine-local data (last HEAD seen, last check) in git-ignored `state/reports/`. Checkpoints in `state/checkpoints/`; `fw.py restore` rebuilds state from one.
 - `framework/tools/fw.py` — the only tool that validates or mutates versions/state. `python framework/tools/fw.py -h`.
 - `src/causeway/` — Causeway code. Tests need the gateway venv (has `mcp`): `.venv/Scripts/python -m pytest -q`. Setup: `python -m venv --system-site-packages .venv` then `.venv/Scripts/python -m pip install -c requirements-gateway.lock mcp==2.3.0` (DEC-011).
+- `network/` — reference network (agents, tool servers, config; own venv `network/.venv` from `network/requirements.lock`, DEC-012). Run: `network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir <dir>`.
 
 ## Operating loop
 1. Start: SessionStart hook prints `fw.py resume`. If it says RECONCILE FIRST, fix drift before new work.

@@ -1,0 +1,13 @@
+{
+  "agents": ["intake", "records", "payments", "reporting"],
+  "backends": {
+    "documents": {"cmd": ["{python}", "{root}/tools.py", "documents"]},
+    "records":   {"cmd": ["{python}", "{root}/tools.py", "records"]},
+    "payments":  {"cmd": ["{python}", "{root}/tools.py", "payments"]},
+    "reporting": {"cmd": ["{python}", "{root}/tools.py", "reporting"]}
+  },
+  "seed": {
+    "doc/INV-7": "INVOICE INV-7\nvendor: V42\namount: 500\n",
+    "vendor/V42": {"name": "ACME Office Supplies", "iban": "DE00 1111", "last_change_ticket": null}
+  }
+}

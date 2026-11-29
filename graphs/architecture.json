@@ -1,6 +1,6 @@
 {
   "graph": "architecture",
-  "version": 11,
+  "version": 12,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
@@ -152,9 +152,17 @@
       "id": "COMP-reference-network",
       "type": "component",
       "label": "Reference network: intake, records, payments, reporting",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
-        "FACT-003"
+        "FACT-003",
+        "DEC-012"
+      ],
+      "paths": [
+        "network/agents.py",
+        "network/tools.py",
+        "network/run_network.py",
+        "network/config.json",
+        "network/requirements.lock"
       ]
     },
     {

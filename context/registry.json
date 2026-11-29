@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1411,6 +1411,37 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_leases.py; .venv/Scripts/python -m pytest -q; mutants in a scratch copy",
         "result": "5 passed in 3.72s; full suite 150 passed in 73.10s; mutants: 2 failed, 3 passed (no-op guard) / 1 failed, 4 passed (lease not recorded)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-012",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "DEC-005",
+        "DEC-006",
+        "DEC-009",
+        "TASK-102"
+      ],
+      "statement": "Reference network layout: network/ holds the four agents (agents.py, Pydantic AI, no Causeway imports), the network's tool servers (tools.py: documents, records, payments, reporting; state through the Causeway state API per DEC-009), config.json (agents, backends, seed data) and run_network.py (seeded rounds). Agents run in their own venv network/.venv (network/requirements.lock, same approved pins as TASK-108); the gateway is started from the config by the generic launcher causeway.serve in the gateway venv.",
+      "rationale": "Made within the user-approved TASK-102. Keeps the 'system we did not write' boundary visible: agents know only an endpoint URL; tool servers know only the state API; all interception lives in src/causeway. Separate venvs follow DEC-005 and let a second framework (PROP-008) get its own pins."
+    },
+    {
+      "id": "VER-021",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-102",
+        "REQ-012",
+        "CST-no-agent-modification"
+      ],
+      "statement": "COMP-reference-network implemented: four Pydantic AI agents (intake, records, payments, reporting) with scripted FunctionModel policies run behind the gateway, which network/run_network.py starts via causeway.serve; real model requests disabled, no API keys. A clean invoice run: intake reads INV-7 and records it, messages records; records checks the vendor and asks payments; payments pays 500 to DE00 1111 and tells reporting; reporting writes the daily report. All agent calls succeed, each carries its agent's lease, the log chain verifies; the precise closure from intake's invoice write reaches the payment (direct read) but not the report, while the session closure reaches the report through the messages and spans all four agents. Two runs produce the same event sequence. An AST check shows network/agents.py imports only json, re and pydantic_ai. Mutation check: a Causeway import in agents.py fails the static test; launching without lease recording fails the end-to-end test. A framework test that used TASK-102 as an example pending task was pointed at TASK-303.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir <tmp>; mutants in a scratch copy",
+        "result": "5 passed in 30.45s; full suite 155 passed in 99.70s; manual run exit 0 with 14 agent events, payment/INV-7 = {to: DE00 1111, amount: 500}, verify (True, None); mutants: 1 failed (Causeway import) / 1 failed (no lease recording)",
         "date": "2026-11-29",
         "passed": true
       }

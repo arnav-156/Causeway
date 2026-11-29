@@ -317,7 +317,7 @@ def test_state_persists_and_resume_detects_drift(root, capsys):
     snap = json.loads(cp.read_text())
     assert snap["state"]["current_task"] == "TASK-000" and snap["check"]["errors"] == 0
     assert fw.resume(fw.Repo(root)) is True  # fresh process view == persisted view
-    edit(root, "graphs/execution.json", lambda g: node(g, "TASK-102").update(status="in_progress"))
+    edit(root, "graphs/execution.json", lambda g: node(g, "TASK-303").update(status="in_progress"))
     assert fw.resume(fw.Repo(root)) is False
     assert "task statuses differ" in capsys.readouterr().out
 

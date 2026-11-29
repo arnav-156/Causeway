@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 22,
+  "version": 24,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -110,7 +110,24 @@
       "id": "TASK-102",
       "type": "task",
       "label": "Build four-agent reference network (no Causeway code inside)",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-021"
+        ]
+      },
+      "paths": [
+        "network/agents.py",
+        "network/tools.py",
+        "network/run_network.py",
+        "network/config.json",
+        "network/requirements.lock",
+        "src/causeway/serve.py",
+        "tests/test_reference_network.py"
+      ],
+      "evidence": [
+        "DEC-012"
+      ]
     },
     {
       "id": "TASK-103",
