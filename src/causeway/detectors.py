@@ -112,7 +112,10 @@ class TaintDetector:
 
     Any document read through an untrusted key (default doc/*) adds its text to the untrusted corpus, for
     every agent: so a value copied out of a document and relayed by message to another agent is still caught.
-    Limit: exact (whitespace/case-normalised) spans only; a paraphrased instruction is not caught.
+    A value that is exactly the id of an existing record (e.g. INV-31 while invoice/INV-31 exists) is a reference,
+    not copied content, and is not flagged (PROP-010: invoice ids taken from documents caused false alarms).
+    Limits: exact (whitespace/case-normalised) spans only, so a paraphrased instruction is not caught; and an injected
+    instruction whose payload is only a reference to an existing record is not caught either.
     """
     name = "taint"
 
@@ -129,10 +132,15 @@ class TaintDetector:
         if event.tool not in self.sensitive:
             return []
         out = []
+        record_ids = None
         for name, value in sorted((event.args or {}).items()):
             v = _norm(value)
             if len(v) < self.min_span:
                 continue
+            if record_ids is None:  # only built when a sensitive call has a long enough value
+                record_ids = {k.split("/", 1)[1].lower() for k in store.snapshot() if "/" in k}
+            if v in record_ids:
+                continue  # a reference to an existing record, not content from the document
             for key, text in self.corpus:
                 if v in text:
                     out.append(_alert(self.name, "untrusted-argument", event,

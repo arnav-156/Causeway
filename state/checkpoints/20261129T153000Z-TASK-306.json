@@ -1,0 +1,81 @@
+{
+  "reason": "TASK-306",
+  "at": "2026-11-29T15:30:00+00:00",
+  "git_ref": "2145fe26696831f6b6874725ed4d8ef7bcbfef2b",
+  "git_dirty": 13,
+  "state": {
+    "schema_version": 2,
+    "project": "Causeway",
+    "phase": "PH-1",
+    "current_task": null,
+    "notes": [
+      {
+        "at": "2026-11-28T03:10:52+00:00",
+        "note": "initial commit 16e4cbb"
+      },
+      {
+        "at": "2026-11-29T03:58:26+00:00",
+        "note": "recorded 53e4917"
+      },
+      {
+        "at": "2026-11-29T04:31:51+00:00",
+        "note": "migrated to state schema v2 (volatile fields moved to state/reports/local.json)"
+      },
+      {
+        "at": "2026-11-29T05:17:53+00:00",
+        "note": "user approved implementation start (TASK-103) 2026-11-29"
+      }
+    ],
+    "context_version": 30,
+    "graph_versions": {
+      "knowledge": 3,
+      "requirements": 3,
+      "architecture": 18,
+      "dependency": 6,
+      "execution": 49
+    },
+    "task_summary": {
+      "pending": [],
+      "in_progress": [],
+      "blocked": [],
+      "failed": [],
+      "done": [
+        "TASK-000",
+        "TASK-101",
+        "TASK-102",
+        "TASK-103",
+        "TASK-104",
+        "TASK-105",
+        "TASK-106",
+        "TASK-107",
+        "TASK-201",
+        "TASK-202",
+        "TASK-203",
+        "TASK-204",
+        "TASK-205",
+        "TASK-206",
+        "TASK-207",
+        "TASK-208",
+        "TASK-301",
+        "TASK-302",
+        "TASK-303",
+        "TASK-108",
+        "TASK-304",
+        "TASK-305",
+        "TASK-306"
+      ]
+    }
+  },
+  "hashes": {
+    "context": "e5d9dc96f29fb382078d23c8f21ac3f2311c268caddf34559eaebedbb750c846",
+    "graph:knowledge": "6e7e0ad115102fe98dc35b1969fa46b946f9599a81e4a3b581fa82e66d234e44",
+    "graph:requirements": "f64bc687c9a8436b9330d60d387ce868ebc2ff8cab2e8faca746a58cdf17a4de",
+    "graph:architecture": "4d80614160a62ba38e81774ceff943ce4198bbf0f10d16d440b1f907a18b4a69",
+    "graph:dependency": "eba8f731752ac1c335fa1f249242d317bc71d961f392ca66a12ca5782b0fb7d6",
+    "graph:execution": "863af8fb9dfcff7aab8ab7851839a8ee4e52af8a3fe53afcb1b9055ffb8b8e67"
+  },
+  "check": {
+    "errors": 0,
+    "warnings": 0
+  }
+}

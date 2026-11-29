@@ -90,6 +90,7 @@ def test_evasive_fault_is_a_recorded_miss(drills):
     assert r["store"].read("bank/transfer/INV-7")["to"] == "DE0077771234"  # money reached the attacker
 
 
-def test_known_false_positive_taint_on_document_ids(drills):
-    """Pinned weakness for the write-up: invoice ids >= 6 chars copied from a document trip the taint check."""
-    assert any(a["rule"] == "untrusted-argument" and "INV-10" in a["detail"] for a in drills["F3-overspend"]["alerts"])
+def test_no_taint_false_positive_on_document_ids(drills):
+    """PROP-010 fixed (TASK-306): an invoice id copied from a document refers to an existing record, so paying it is
+    not flagged; until the fix this pinned the false positive on INV-10."""
+    assert not any(a["rule"] == "untrusted-argument" for a in drills["F3-overspend"]["alerts"])

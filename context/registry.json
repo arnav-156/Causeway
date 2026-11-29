@@ -1,5 +1,5 @@
 {
-  "version": 28,
+  "version": 30,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1596,12 +1596,13 @@
     {
       "id": "PROP-010",
       "kind": "proposal",
-      "status": "open",
+      "status": "accepted",
       "created": "2026-11-29",
       "refs": [
         "VER-028",
         "REQ-006",
-        "TASK-203"
+        "TASK-203",
+        "DEC-017"
       ],
       "statement": "Reduce taint false positives: ignore argument values that are identifiers of existing records (e.g. an invoice id that is also an invoice/<id> key), or restrict the taint check to value-bearing arguments (iban, amount, recipient) per sensitive tool. Observed: 'INV-10' copied from a document into pay_invoice raised an untrusted-argument alert in drill F3."
     },
@@ -1752,6 +1753,49 @@
         "date": "2026-11-29",
         "passed": true
       }
+    },
+    {
+      "id": "DEC-017",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "PROP-010",
+        "TASK-306",
+        "VER-028",
+        "VER-030"
+      ],
+      "statement": "Fix PROP-010: the taint check ignores an argument value that is exactly the id of an existing record (the part after the prefix of a current state key, e.g. INV-31 when invoice/INV-31 exists): it is a reference, not content copied from a document. Values copied from documents (e.g. an injected bank account) are still flagged. Accepted cost, pinned by a test: an injected instruction whose payload is only a reference to an existing record is not flagged. Results before the fix stay recorded; drills are re-run.",
+      "rationale": "User decision 2026-11-29 ('Fix PROP-010'). Observed false positives in F3 (INV-10) and U2 (INV-31); on clean traffic they would start needless incidents. Chosen over restricting the check to named value-bearing arguments per tool because it needs no per-tool configuration and stays meaningful for tools added later."
+    },
+    {
+      "id": "VER-033",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-306",
+        "REQ-006",
+        "PROP-010"
+      ],
+      "statement": "PROP-010 fixed: the taint check skips argument values that are exactly the id of an existing record (references), while values copied from documents are still flagged. New unit tests: a referenced existing invoice id is not flagged; an id with no such record is still flagged; pinned accepted cost: a reference-only injection is not caught. The F3 drill test now asserts no taint false positive. All 36 drills re-run: only F3 and U2 under causeway and culprit_only changed - honest keys lost fell to 0 (F3 1->0, U2 2->0) and culprit_only residual fell by 1 each, but attribution of both overspend faults moved from intake (truth) to payments (the paying agent): the false positive had supplied the offending value that traced back to intake (PROP-012). Causeway on the 5 caught faults: residual 0, no bad money, 0 honest keys lost, attribution correct 3/5.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py (and against HEAD's detectors.py); network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
+        "result": "21 passed in 3.14s (pre-fix detector: the 2 new behaviour tests fail); 36 runs exit 0, fault_happened all 36; changed rows: F3/U2 x causeway/culprit_only only (docs/RESULTS.md prop010 block); test_results_doc 6 passed; full suite 222 passed in 245.19s",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "PROP-012",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-033",
+        "TASK-208",
+        "REQ-016"
+      ],
+      "statement": "Attribute alerts that carry no offending value (e.g. a spending-limit alert) by tracing the alerted event's inputs back through the causal graph - e.g. the payment read invoice/INV-10, written by intake's create_invoice from an untrusted document - instead of falling back to the agent that performed the alerted action. Exposed by the PROP-010 fix: F3 and U2 are now attributed to payments rather than intake."
     }
   ]
 }

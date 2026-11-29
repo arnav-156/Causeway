@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 47,
+  "version": 49,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -480,6 +480,31 @@
         "docs/results/postfix-2026-11-29.json",
         "docs/RESULTS.md",
         "tests/test_results_doc.py"
+      ]
+    },
+    {
+      "id": "TASK-306",
+      "type": "task",
+      "status": "done",
+      "label": "Taint check ignores references to existing records (PROP-010)",
+      "evidence": [
+        "DEC-017",
+        "PROP-010"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-033"
+        ]
+      },
+      "paths": [
+        "src/causeway/detectors.py",
+        "tests/test_detectors.py",
+        "tests/test_faults.py",
+        "docs/results/current-2026-11-29.md",
+        "docs/results/current-2026-11-29.json",
+        "docs/RESULTS.md",
+        "tests/test_results_doc.py",
+        "src/causeway/scoring.py"
       ]
     }
   ],
@@ -1042,6 +1067,26 @@
     {
       "source": "TASK-305",
       "target": "REQ-018",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-306",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-306",
+      "target": "TASK-305",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-306",
+      "target": "COMP-detector-taint",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-306",
+      "target": "REQ-006",
       "relation": "verifies"
     }
   ]

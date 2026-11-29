@@ -143,6 +143,24 @@ def results_tables(rows) -> str:
                         "**Per fault**", "\n".join(per_fault)])
 
 
+CHANGE_FIELDS = ("detected", "attributed_to", "attribution_correct", "residual", "honest_lost")
+
+
+def changes_table(before, after, title) -> str:
+    """Rows (fault x strategy) whose scored outcome differs between two result sets, with before -> after values."""
+    old = {(r["fault"], r["strategy"]): r for r in before}
+    out = [f"**{title}**", "", "| fault | strategy | " + " | ".join(CHANGE_FIELDS) + " | bad money |",
+           "|" + "---|" * (len(CHANGE_FIELDS) + 3)]
+    for r in after:
+        o = old[(r["fault"], r["strategy"])]
+        if any(o[f] != r[f] for f in CHANGE_FIELDS) or len(o["money_to_bad"]) != len(r["money_to_bad"]):
+            cells = [f"{o[f]} → {r[f]}" if o[f] != r[f] else str(r[f]) for f in CHANGE_FIELDS]
+            m = (len(o["money_to_bad"]), len(r["money_to_bad"]))
+            cells.append(f"{m[0]} → {m[1]}" if m[0] != m[1] else str(m[1]))
+            out.append(f"| {r['fault']} | {r['strategy']} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def main(argv=None):
     out = Path((argv or sys.argv[1:])[0])
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
