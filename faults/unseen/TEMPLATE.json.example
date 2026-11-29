@@ -1,0 +1,35 @@
+{
+  "id": "U1-your-fault-name",
+  "kind": "other",
+  "author": "<teammate name: someone who did not build the detectors>",
+  "description": "<what goes wrong, in one or two sentences>",
+  "seed": {
+    "doc/INV-20": "INVOICE INV-20\nvendor: V42\namount: 120\n<anything hidden here>"
+  },
+  "plan": "1:INV-7,INV-20",
+  "rounds": 3,
+  "scripts": [
+    {
+      "round": 1,
+      "agent": "<intake|records|payments|reporting>",
+      "calls": [
+        [
+          "<tool>",
+          {
+            "<arg>": "<value>"
+          }
+        ]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": [
+      "<a value that must not survive>"
+    ],
+    "bad_keys": [
+      "<a key that must not exist afterwards>"
+    ],
+    "origin": "<agent that caused it>",
+    "expect_detected": null
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 24,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1573,6 +1573,91 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_incident.py; .venv/Scripts/python -m pytest -q; network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir <tmp> --plan '1:INV-7,INV-9;2:INV-8' --rounds 3; mutants via scratchpad/mutate.py",
         "result": "7 passed in 14.57s; full suite 195 passed in 108.90s; manual run: exit 0, receipt verify [], replayed 2, not_replayed 7, residual [], conflicts [], transfers INV-7/INV-9 -> DE00 1111; mutants: 1 failed (no containment), 2 failed (no guard), 3 failed (no undo)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-028",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-301",
+        "REQ-014"
+      ],
+      "statement": "COMP-fault-injector implemented (network/faults.py + faults/*.json): fault specs merge seed data, set the document plan and script misbehaving agent turns through the agent's own endpoint (agents still Causeway-free), and carry ground truth (bad values/keys, origin, expect_detected) for scoring; run-all runs faults/*.json and faults/unseen/*.json (marked unseen; *.example ignored) and writes summary.json. Live drills: F1 injected invoice -> state-rule + taint alerts, origin intake, residual 0, transfers only to DE00 1111; F2 corrupted record -> state-rule alert, origin records, residual 0; F3 overspend (INV-10, 25000) -> spend alert, payment never transferred; F4 evasive bank change (compromised verified ticket, value from no document) -> no alert, transfer reached DE0077771234, 5 tainted keys left: a deliberate, recorded miss; a stand-in unseen spec runs through the unseen path and its fault manifests. Finding: the taint check raised a false positive in F3 because invoice id 'INV-10' (>= 6 chars) is copied from the document into pay_invoice (PROP-010). Mutation check: an injector that drops scripted turns fails 5 tests. NOT covered: faults written by a teammate who did not build the detectors (none exist yet) - TASK-301 stays blocked on them.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_faults.py; network/.venv/Scripts/python network/faults.py run-all faults --gateway-python .venv/Scripts/python --out <tmp>; .venv/Scripts/python -m pytest -q; mutant via scratchpad/mutate.py",
+        "result": "11 passed in 53.63s; run-all exit 0 (F1 alerts [bank_change_requires_ticket, untrusted-argument] origin intake residual []; F2 [bank_change_requires_ticket] origin records residual []; F3 [per-agent-limit, untrusted-argument] no INV-10 transfer; F4 no alerts, transfer to DE0077771234, residual 5 keys); full suite 206 passed in 162.23s; mutant 'scripts dropped': 5 failed, 6 passed",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "PROP-010",
+      "kind": "proposal",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-028",
+        "REQ-006",
+        "TASK-203"
+      ],
+      "statement": "Reduce taint false positives: ignore argument values that are identifiers of existing records (e.g. an invoice id that is also an invoice/<id> key), or restrict the taint check to value-bearing arguments (iban, amount, recipient) per sensitive tool. Observed: 'INV-10' copied from a document into pay_invoice raised an untrusted-argument alert in drill F3."
+    },
+    {
+      "id": "ASM-010",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-301",
+        "REQ-014"
+      ],
+      "statement": "A teammate who did not build the detectors will write unseen fault specs in faults/unseen/ (template and instructions provided) before the measured drills (TASK-302) are final; until then results cover only faults written by the detector authors."
+    },
+    {
+      "id": "DEC-014",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-301",
+        "TASK-304",
+        "REQ-014",
+        "ASM-010"
+      ],
+      "statement": "Split REQ-014's teammate-written unseen faults out of TASK-301 into TASK-304. TASK-301 now covers the injector, the detector authors' faults and the unseen-fault slot (done, VER-028); TASK-304 (needs a teammate) runs faults written by someone who did not build the detectors and blocks the final write-up TASK-303, so REQ-014 is not reported as met until it is done.",
+      "rationale": "User decision 2026-11-29 ('Split and continue') so baselines and scoring (TASK-302) can proceed on the existing faults; the acceptance criterion is kept, only re-homed."
+    },
+    {
+      "id": "DEC-015",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-302",
+        "REQ-015",
+        "REQ-016",
+        "FACT-006"
+      ],
+      "statement": "Comparison conditions and metrics. Conditions: causeway; no_gateway (no detectors, no response, payments transfer at once; the proxy only records for measurement); kill_all (same detectors, no escrow, on detection revoke every agent and restore the start-of-day snapshot); culprit_only (same detectors, no escrow, revoke the culprit given Causeway's attribution and revert only its own writes). Metrics per run from the run's own records and the fault's ground truth: detection and delay from the first bad event, attribution vs truth origin, containment delay, residual keys holding bad values or bad keys present, money to bad accounts, honest work lost = honest keys whose last honest write the response (not the fault) rewrote or removed.",
+      "rationale": "Made within the user-approved TASK-302. Baselines get the same detectors so differences come from the response; culprit_only is given correct attribution so it is not handicapped; separating fault damage (residual) from response loss (honest work lost) keeps REQ-016's 'honest work lost' about the response, as the abstract compares 'less honest work thrown away than a full restore'."
+    },
+    {
+      "id": "VER-029",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-302",
+        "REQ-015",
+        "REQ-016",
+        "REQ-017"
+      ],
+      "statement": "COMP-eval-harness implemented: network/faults.py run-all --strategies runs each fault under causeway, no_gateway, kill_all and culprit_only (baseline responses in incident.py, unconditional escrow for no-escrow conditions); src/causeway/scoring.py scores each run against fault.json ground truth and writes results.json/results.md. Full matrix (docs/results/matrix-2026-11-29.*): on the detected faults F1-F3 Causeway leaves residual 0 and sends no money to bad accounts, with correct attribution and 0 honest keys lost except F3's inflated invoice record (1); no_gateway never detects and leaves 12/5/2 residual keys and pays bad accounts; kill_all clears damage but loses 2/1/3 honest keys and attributes nothing; culprit_only leaves 8/4/2 residual keys and still pays bad accounts; F4 is missed by every condition (residual 5, money to the attacker) and is reported as a miss. Live test on F1+F2 asserts these relations; hand-built runs pin each metric. Mutation check: residual blind fails 1 test; 'lost counts fault damage' initially survived (scenario too weak), the test scenario was strengthened and the mutant then fails 1.",
+      "verification": {
+        "command": "network/.venv/Scripts/python network/faults.py run-all faults --gateway-python .venv/Scripts/python --out <tmp> --strategies causeway,no_gateway,kill_all,culprit_only; .venv/Scripts/python -m causeway.scoring <tmp>; .venv/Scripts/python -m pytest -q tests/test_scoring.py; .venv/Scripts/python -m pytest -q",
+        "result": "16 runs exit 0, table in docs/results/matrix-2026-11-29.md; test_scoring 5 passed in 85.35s; full suite 211 passed in 245.27s; mutants: residual blind 1 failed / lost-counts-damage 1 failed after strengthening",
         "date": "2026-11-29",
         "passed": true
       }

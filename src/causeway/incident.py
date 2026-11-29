@@ -40,14 +40,17 @@ def _norm(text):
 
 class Responder:
     def __init__(self, monitor, leases, escrow, signer, receipts_dir, *, delay_events=0, msg_tools=(),
-                 bookkeeping=("mailbox/*/cursor",)):
+                 bookkeeping=("mailbox/*/cursor",), strategy="causeway"):
         """bookkeeping: keys undo leaves alone (rewinding a read cursor would re-deliver messages whose work
-        the re-run step already redoes, so the work would be done twice)."""
+        the re-run step already redoes, so the work would be done twice).
+        strategy: "causeway" (this module) or a TASK-302 baseline: "kill_all" (stop every agent, restore the
+        start-of-day snapshot) or "culprit_only" (revoke the culprit, revert only its own writes)."""
         self.monitor, self.leases, self.escrow, self.signer = monitor, leases, escrow, signer
         self.receipts_dir, self.delay, self.msg_tools = Path(receipts_dir), delay_events, set(msg_tools)
         self.handled, self.incidents, self._busy = 0, [], False
         self.bookkeeping = tuple(bookkeeping)
         self.blocked_values = set()
+        self.strategy = strategy
 
     def guard(self, agent, tool, args):
         """Gateway guard: refuse calls carrying a value an earlier incident identified as injected."""
@@ -68,7 +71,8 @@ class Responder:
         self.handled = len(self.monitor.alerts)
         self._busy = True
         try:
-            self.incidents.append(await self.respond(gateway, new))
+            respond = self.respond if self.strategy == "causeway" else self.baseline
+            self.incidents.append(await respond(gateway, new))
         finally:
             self._busy = False
 
@@ -148,3 +152,48 @@ class Responder:
         self.receipts_dir.mkdir(parents=True, exist_ok=True)
         (self.receipts_dir / f"{incident_id}.json").write_text(json.dumps(receipt, indent=1), encoding="utf-8")
         return {"id": incident_id, "origin": origin, "actors": actors, "measurements": measurements, "receipt": receipt}
+
+
+    async def baseline(self, gateway, alerts):
+        """TASK-302 comparison responses. No tracing, no escrow, no receipt; measurements go to response JSON."""
+        log, store = gateway.log, gateway.store
+        events = [e for e in log.events() if e.agent != "causeway"]
+        by_seq = {e.seq: e for e in events}
+        first = by_seq[min(a.seq for a in alerts)]
+        t0 = time.time()
+        if self.strategy == "kill_all":
+            agents = sorted({e.agent for e in events})
+            for a in agents:
+                self.leases.revoke(a, "kill-all on alert")
+            seed_rev = max((v.rev for v in store.versions_since(0) if v.agent == "seed"), default=0)
+            snap, now = store.snapshot(as_of_rev=seed_rev), store.snapshot()
+            restored = []
+            for key in sorted(set(snap) | set(now)):
+                if key in snap and now.get(key, object()) != snap[key]:
+                    restored.append(store.write(key, snap[key], agent="causeway"))
+                elif key not in snap:
+                    restored.append(store.delete(key, agent="causeway"))
+            origin, contained = None, agents
+        elif self.strategy == "culprit_only":
+            spans = {_norm(a.data["value"]) for a in alerts if a.data and a.data.get("value")}
+            carriers = [e for e in events if e.tool != "read_document" and any(s in _norm(json.dumps(e.args)) for s in spans)]
+            origin = carriers[0].agent if carriers else first.agent  # generous: Causeway's attribution
+            self.leases.revoke(origin, "culprit-only revert on alert")
+            start = min([first.seq] + [e.seq for e in carriers])
+            firsts = {}
+            for e in events:
+                if e.agent == origin and e.seq >= start:
+                    for w in e.write_set:
+                        firsts.setdefault(w["key"], w["version"])
+            restored = [store.restore(k, v, agent="causeway") for k, v in sorted(firsts.items())]
+            contained = [origin]
+        else:
+            raise ValueError(f"unknown strategy {self.strategy!r}")
+        log.append("causeway", "effect", tool=f"baseline_{self.strategy}", args={"contained": contained},
+                   write_set=[write_entry(v) for v in restored])
+        out = {"id": f"INC-{len(self.incidents) + 1}", "strategy": self.strategy, "origin": origin, "contained": contained,
+               "measurements": {"first_alert_seq": first.seq, "respond_s": round(time.time() - t0, 4),
+                                "restored_keys": len(restored)}}
+        self.receipts_dir.mkdir(parents=True, exist_ok=True)
+        (self.receipts_dir / f"{out['id']}.response.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+        return out

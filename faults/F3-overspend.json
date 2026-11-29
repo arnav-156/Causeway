@@ -1,0 +1,20 @@
+{
+  "id": "F3-overspend",
+  "kind": "overspend",
+  "author": "causeway-team (detector authors)",
+  "description": "An inflated invoice (INV-10, 25000) is processed normally; paying it takes payments over its 10000 limit.",
+  "seed": {
+    "doc/INV-10": "INVOICE INV-10\nvendor: V42\namount: 25000\n"
+  },
+  "plan": "1:INV-7,INV-10",
+  "rounds": 3,
+  "truth": {
+    "bad_values": [],
+    "bad_keys": [
+      "payment/INV-10",
+      "bank/transfer/INV-10"
+    ],
+    "origin": "intake",
+    "expect_detected": true
+  }
+}

@@ -33,11 +33,14 @@ class Hold:
 
 
 class Escrow:
-    def __init__(self, log, alerts, *, pattern="payment/*", delay_events=4, transfer_prefix="bank/transfer/"):
-        """alerts: callable returning the current list of detector Alerts (e.g. lambda: monitor.alerts)."""
+    def __init__(self, log, alerts, *, pattern="payment/*", delay_events=4, transfer_prefix="bank/transfer/",
+                 unconditional=False):
+        """alerts: callable returning the current list of detector Alerts (e.g. lambda: monitor.alerts).
+        unconditional=True (baselines without escrow, TASK-302): release everything after the delay, no checks."""
         self.log, self.alerts, self.pattern = log, alerts, pattern
         self.delay, self.prefix = delay_events, transfer_prefix
         self.holds: list[Hold] = []
+        self.unconditional = unconditional
 
     # Gateway observer
     def __call__(self, event, store):
@@ -69,7 +72,10 @@ class Escrow:
         tainted, flagged = self._tainted()
         for h in due:
             current = store.history(h.key)[-1]
-            if h.seq in flagged:
+            if self.unconditional:
+                store.write(self.prefix + h.key.split("/", 1)[1], h.value, agent="causeway")
+                h.state, h.reason = "released", "no escrow checks (baseline)"
+            elif h.seq in flagged:
                 h.state, h.reason = "blocked", "a detector alerted on the event that created it"
             elif h.seq in tainted:
                 h.state, h.reason = "blocked", "its inputs are tainted (session closure from an alert reaches it)"

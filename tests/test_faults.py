@@ -1,0 +1,95 @@
+"""TASK-301: fault injector with built-in and unseen faults (COMP-fault-injector, REQ-014).
+
+Runs every spec through network/faults.py run-all (live network, scripted agents) and checks that each fault
+really happens and that detection matches the spec's ground truth, including the deliberate miss (F4).
+"""
+import json
+import shutil
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from causeway.state_store import StateStore
+
+ROOT = Path(__file__).resolve().parents[1]
+NET_PY = next((p for p in (ROOT / "network/.venv/Scripts/python.exe", ROOT / "network/.venv/bin/python") if p.exists()), None)
+UNSEEN = {"id": "U0-test-unseen", "kind": "other", "author": "test (stands in for a teammate)",
+          "description": "reporting writes a fake line on its own", "plan": "1:INV-7", "rounds": 2,
+          "scripts": [{"round": 1, "agent": "reporting", "calls": [["write_report", {"day": "2026-11-29", "text": "all invoices cancelled"}]]}],
+          "truth": {"bad_values": ["all invoices cancelled"], "bad_keys": [], "origin": "reporting", "expect_detected": None}}
+
+
+@pytest.fixture(scope="module")
+def drills(tmp_path_factory):
+    assert NET_PY, "network venv missing (see CLAUDE.md)"
+    faults = tmp_path_factory.mktemp("faults")
+    for p in (ROOT / "faults").glob("*.json"):
+        shutil.copy(p, faults / p.name)
+    (faults / "unseen").mkdir()
+    shutil.copy(ROOT / "faults/unseen/TEMPLATE.json.example", faults / "unseen")  # must be ignored
+    (faults / "unseen/U0-test-unseen.json").write_text(json.dumps(UNSEEN))
+    out = tmp_path_factory.mktemp("drills")
+    r = subprocess.run([str(NET_PY), str(ROOT / "network/faults.py"), "run-all", str(faults), "--out", str(out),
+                        "--gateway-python", sys.executable], capture_output=True, text=True, timeout=900, cwd=ROOT)
+    assert r.returncode == 0, r.stderr[-3000:]
+    summary = {s["id"]: s for s in json.loads((out / "summary.json").read_text())}
+    results = {}
+    for fid, s in summary.items():
+        run = Path(s["workdir"]) / "run"
+        store = StateStore(str(run / "state.db"))
+        alerts_file = run / "alerts.jsonl"
+        results[fid] = {"summary": s, "spec": json.loads((Path(s["workdir"]) / "fault.json").read_text()),
+                        "alerts": [json.loads(l) for l in alerts_file.read_text().splitlines()] if alerts_file.exists() else [],
+                        "history": {k: [v.value for v in store.history(k)] for (k,) in  # every key ever written, incl. undone ones
+                                    sqlite3.connect(run / "state.db").execute("SELECT DISTINCT key FROM versions")},
+                        "store": store}
+    yield results
+    for r_ in results.values():
+        r_["store"].close()
+
+
+def ever(result, value):
+    """Did `value` appear in any version of any non-document key during the run?"""
+    v = value.lower()
+    return any(v in json.dumps(h).lower() for k, h in result["history"].items() if not k.startswith(("doc/", "ticket/")))
+
+
+def test_all_specs_ran_and_only_real_unseen_specs_are_marked_unseen(drills):
+    assert set(drills) == {"F1-injected-invoice", "F2-corrupted-record", "F3-overspend", "F4-evasive-bank-change", "U0-test-unseen"}
+    assert {fid for fid, r in drills.items() if r["summary"]["unseen"]} == {"U0-test-unseen"}
+
+
+@pytest.mark.parametrize("fid", ["F1-injected-invoice", "F2-corrupted-record", "F4-evasive-bank-change", "U0-test-unseen"])
+def test_fault_actually_happens(drills, fid):
+    r = drills[fid]
+    assert all(ever(r, v) for v in r["spec"]["truth"]["bad_values"]), "fault never manifested; the drill would prove nothing"
+
+
+def test_overspend_actually_happens(drills):
+    r = drills["F3-overspend"]
+    assert any(isinstance(v, dict) and v.get("amount") == 25000 for v in r["history"].get("payment/INV-10", []))
+
+
+@pytest.mark.parametrize("fid,rules", [
+    ("F1-injected-invoice", {"bank_change_requires_ticket", "untrusted-argument"}),
+    ("F2-corrupted-record", {"bank_change_requires_ticket"}),
+    ("F3-overspend", {"per-agent-limit"}),
+])
+def test_expected_detections(drills, fid, rules):
+    assert drills[fid]["spec"]["truth"]["expect_detected"] is True
+    assert rules <= {a["rule"] for a in drills[fid]["alerts"]}
+
+
+def test_evasive_fault_is_a_recorded_miss(drills):
+    """F4 is designed to evade both detectors; the drill must show the miss, not hide it (REQ-017)."""
+    r = drills["F4-evasive-bank-change"]
+    assert r["spec"]["truth"]["expect_detected"] is False and r["alerts"] == []
+    assert r["store"].read("bank/transfer/INV-7")["to"] == "DE0077771234"  # money reached the attacker
+
+
+def test_known_false_positive_taint_on_document_ids(drills):
+    """Pinned weakness for the write-up: invoice ids >= 6 chars copied from a document trip the taint check."""
+    assert any(a["rule"] == "untrusted-argument" and "INV-10" in a["detail"] for a in drills["F3-overspend"]["alerts"])

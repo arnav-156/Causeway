@@ -1,6 +1,6 @@
 {
   "graph": "architecture",
-  "version": 16,
+  "version": 18,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
@@ -188,18 +188,32 @@
       "id": "COMP-fault-injector",
       "type": "component",
       "label": "Fault injector (corrupt record, overspend, injected document, unseen)",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
-        "FACT-002"
+        "FACT-002",
+        "VER-028"
+      ],
+      "paths": [
+        "network/faults.py",
+        "faults/F1-injected-invoice.json",
+        "faults/F2-corrupted-record.json",
+        "faults/F3-overspend.json",
+        "faults/F4-evasive-bank-change.json",
+        "faults/unseen/README.md",
+        "faults/unseen/TEMPLATE.json.example"
       ]
     },
     {
       "id": "COMP-eval-harness",
       "type": "component",
       "label": "Baseline comparison and metric harness",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
-        "FACT-006"
+        "FACT-006",
+        "DEC-015"
+      ],
+      "paths": [
+        "src/causeway/scoring.py"
       ]
     },
     {

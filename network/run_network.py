@@ -35,7 +35,7 @@ def parse_plan(text):
     return plan
 
 
-async def rounds(base, n, plan):
+async def rounds(base, n, plan, scripts=()):
     import pydantic_ai.models
     pydantic_ai.models.ALLOW_MODEL_REQUESTS = False  # scripted policies only; any real model call raises
     sys.path.insert(0, str(HERE))
@@ -44,8 +44,14 @@ async def rounds(base, n, plan):
     for r in range(1, max([n, *plan]) + 1):
         turns = [("intake", f"process document {d}") for d in plan.get(r, [])] or [("intake", "tick")]
         turns += [(name, "tick") for name in AGENTS if name != "intake"]
+        for s in scripts:  # fault drills: a misbehaving turn right before that agent's normal turn
+            if s["round"] == r:
+                at = next(i for i, (n_, _) in enumerate(turns) if n_ == s["agent"])
+                turns.insert(at, (s["agent"], s["calls"]))
         for name, prompt in turns:  # seeded, fixed order: one agent at a time
-            agent = build(name, f"{base}/agents/{name}/mcp")
+            calls = prompt if isinstance(prompt, list) else None
+            prompt = "scripted fault turn" if calls is not None else prompt
+            agent = build(name, f"{base}/agents/{name}/mcp", calls=calls)
             async with agent:
                 out.append({"round": r, "agent": name, "prompt": prompt, "output": (await agent.run(prompt)).output})
     return out
@@ -56,6 +62,8 @@ def main(argv=None):
     ap.add_argument("--gateway-python", required=True)
     ap.add_argument("--workdir", required=True)
     ap.add_argument("--rounds", type=int, default=2)
+    ap.add_argument("--config", default=str(HERE / "config.json"))
+    ap.add_argument("--scripts", help="JSON list of {round, agent, calls} scripted fault turns")
     ap.add_argument("--plan", default="1:INV-7", help="documents for intake per round, e.g. '1:INV-7,INV-9;2:INV-8'")
     a = ap.parse_args(argv)
     for k in [k for k in os.environ if k.endswith("_API_KEY")]:
@@ -66,7 +74,7 @@ def main(argv=None):
     gpy = Path(a.gateway_python).resolve()
     if not gpy.exists() and gpy.with_suffix(".exe").exists():  # Windows venv interpreter
         gpy = gpy.with_suffix(".exe")
-    gw = subprocess.Popen([str(gpy), "-m", "causeway.serve", str(HERE / "config.json"),
+    gw = subprocess.Popen([str(gpy), "-m", "causeway.serve", str(Path(a.config).resolve()),
                            "--workdir", a.workdir, "--port", str(port)], env=env, cwd=ROOT)
     try:
         deadline = time.time() + 30
@@ -77,7 +85,8 @@ def main(argv=None):
             if gw.poll() is not None:
                 sys.exit(f"gateway exited early with {gw.returncode}")
             time.sleep(0.1)
-        out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, parse_plan(a.plan)))
+        scripts = json.loads(Path(a.scripts).read_text(encoding="utf-8")) if a.scripts else []
+        out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, parse_plan(a.plan), scripts))
     finally:
         gw.terminate()
         gw.wait(timeout=15)

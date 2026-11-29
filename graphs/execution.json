@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 36,
+  "version": 42,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -342,14 +342,48 @@
     {
       "id": "TASK-301",
       "type": "task",
-      "label": "Fault injector including teammate-written unseen faults",
-      "status": "pending"
+      "label": "Fault injector, detector-author faults and unseen-fault slot (teammate faults: TASK-304)",
+      "status": "done",
+      "attrs": {
+        "blocked_reason": "Injector and unseen-fault slot built and verified (VER-028); waiting for fault specs written by a teammate who did not build the detectors (faults/unseen/, ASM-010)",
+        "verified_by": [
+          "VER-028"
+        ]
+      },
+      "paths": [
+        "network/faults.py",
+        "faults/F1-injected-invoice.json",
+        "faults/F2-corrupted-record.json",
+        "faults/F3-overspend.json",
+        "faults/F4-evasive-bank-change.json",
+        "faults/unseen/README.md",
+        "faults/unseen/TEMPLATE.json.example",
+        "tests/test_faults.py"
+      ],
+      "evidence": [
+        "VER-028",
+        "DEC-014"
+      ]
     },
     {
       "id": "TASK-302",
       "type": "task",
       "label": "Baselines and metric scoring",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-029"
+        ]
+      },
+      "paths": [
+        "src/causeway/scoring.py",
+        "docs/results/matrix-2026-11-29.md",
+        "docs/results/matrix-2026-11-29.json",
+        "tests/test_scoring.py"
+      ],
+      "evidence": [
+        "DEC-015"
+      ]
     },
     {
       "id": "TASK-303",
@@ -386,6 +420,20 @@
         "spikes/task108/agents.py",
         "spikes/task108/run_spike.py",
         "spikes/task108/requirements.lock"
+      ]
+    },
+    {
+      "id": "TASK-304",
+      "type": "task",
+      "status": "pending",
+      "label": "Teammate-written unseen fault drills",
+      "description": "A teammate who did not build the detectors writes fault specs in faults/unseen/ (template + README there); run them with network/faults.py run-all and score them with TASK-302's scorer; report hits and misses.",
+      "attrs": {
+        "needs": "a teammate who did not build the detectors"
+      },
+      "evidence": [
+        "DEC-014",
+        "ASM-010"
       ]
     }
   ],
@@ -904,6 +952,26 @@
       "source": "TASK-102",
       "target": "DEP-agent-framework",
       "relation": "uses"
+    },
+    {
+      "source": "TASK-304",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-304",
+      "target": "TASK-301",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-304",
+      "target": "REQ-014",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-303",
+      "target": "TASK-304",
+      "relation": "blocked_by"
     }
   ]
 }

@@ -107,6 +107,13 @@ def scripted(policy):
     return FunctionModel(fn)
 
 
-def build(name, endpoint, model=None):
-    """An agent that reaches its tools only through `endpoint` (the Causeway gateway)."""
-    return Agent(model or scripted(POLICIES[name]), name=name, toolsets=[MCPToolset(endpoint)])
+def fixed_calls(calls):
+    """Fault-injection harness: an agent turn that makes exactly these tool calls, in order."""
+    return lambda prompt, rets: tuple(calls[len(rets)]) if len(rets) < len(calls) else None
+
+
+def build(name, endpoint, model=None, calls=None):
+    """An agent that reaches its tools only through `endpoint` (the Causeway gateway). `calls` replaces its
+    policy for one turn (a misbehaving agent in a fault drill)."""
+    policy = fixed_calls(calls) if calls is not None else POLICIES[name]
+    return Agent(model or scripted(policy), name=name, toolsets=[MCPToolset(endpoint)])
