@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 32,
+  "version": 34,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -310,7 +310,16 @@
       "id": "TASK-207",
       "type": "task",
       "label": "Signed receipts and offline verify",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-026"
+        ]
+      },
+      "paths": [
+        "src/causeway/receipts.py",
+        "tests/test_receipts.py"
+      ]
     },
     {
       "id": "TASK-208",

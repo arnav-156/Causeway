@@ -1,6 +1,6 @@
 {
   "graph": "dependency",
-  "version": 5,
+  "version": 6,
   "description": "External dependencies. The full dependency view is this file plus depends_on/uses edges stored with their source nodes (architecture, execution). 'external' = installed and observed; 'proposed' = planned, not installed or not chosen.",
   "nodes": [
     {
@@ -54,13 +54,15 @@
     {
       "id": "DEP-cryptography",
       "type": "external_dependency",
-      "label": "cryptography (Ed25519 signing for receipts)",
+      "label": "cryptography (Ed25519 signing for receipts); gateway venv 50.0.2 (requirements-gateway.lock), system 42.0.5",
       "status": "external",
       "evidence": [
-        "FACT-011"
+        "FACT-011",
+        "VER-026"
       ],
       "attrs": {
-        "version": "42.0.5"
+        "version": "50.0.2",
+        "system_version": "42.0.5"
       }
     },
     {

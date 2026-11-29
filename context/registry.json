@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 20,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1510,6 +1510,22 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_escrow.py tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
         "result": "7 passed in 0.85s; network 7 passed in 30.20s; full suite 180 passed in 100.82s; mutants: 3 failed/4 passed (no taint), 1 failed/6 passed (no cancel), 4 failed/3 passed (no delay)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-026",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-207",
+        "REQ-011"
+      ],
+      "statement": "COMP-receipts implemented (src/causeway/receipts.py, Ed25519 via cryptography 50.0.2 in the gateway venv, pinned in requirements-gateway.lock): a receipt carries the incident (alerts, attribution, precise and session closures, containment, undo plan, escrow decisions) and every provenance event up to the head, signed over canonical JSON. The offline verifier (also a CLI: python -m causeway.receipts verify FILE --pubkey HEX, exit 0/1) checks the signature, the optional key pin, the event hash chain ending at the signed head, and that every cited event is included. Tests on the shared incident: a valid receipt verifies with the pinned key; editing the blamed agent, hiding an affected event or hiding an undo breaks the signature; a re-signed forgery is self-consistent but rejected by the pin; a rewritten event inside a re-signed receipt breaks the chain; citing an event outside the receipt is flagged; check_log accepts later growth of the live log but detects a log cut off after event 5 (which still passes its own chain verify) and a rewritten log; the key file is created once and reloaded. Mutation check: no signature check fails 2 tests, no chain check 1, tolerating missing log events 1. Private keys live in the gateway workdir, never in the repo.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_receipts.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
+        "result": "8 passed in 1.42s; full suite 188 passed in 94.77s; mutants: 2 failed/6 passed (no signature), 1 failed/7 passed (no chain), 1 failed/7 passed (tolerate missing)",
         "date": "2026-11-29",
         "passed": true
       }
