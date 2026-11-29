@@ -3,7 +3,8 @@
     python -m causeway.serve CONFIG.json --workdir DIR --port PORT
 
 Config: {"agents": [...], "backends": {name: {"cmd": [...], "env": {...}}}, "seed": {key: value},
-         "detectors": {"state_rules": [...], "spend_limits": {...}, "taint": {...}}}
+         "detectors": {"state_rules": [...], "spend_limits": {...}, "taint": {...}},
+         "escrow": {"pattern": "payment/*", "delay_events": 4}}
 Paths in "cmd" may use {python} (this interpreter) and {root} (directory of the config file).
 State, provenance log and leases go to DIR (state.db, provenance.db, leases.db). Seed values are written
 to the state store before any agent connects (as agent "seed"; they are the world's starting state, not
@@ -16,6 +17,7 @@ import sys
 from pathlib import Path
 
 from causeway.detectors import Monitor, from_config
+from causeway.escrow import Escrow
 from causeway.leases import LeaseManager
 from causeway.mailbox_server import IDENTITY_PARAMS, MSG_TOOLS
 from causeway.mcp_proxy import Gateway, build_app
@@ -43,6 +45,8 @@ def build(config_path, workdir):
     monitor = Monitor(from_config(cfg.get("detectors", {})), sink=str(workdir / "alerts.jsonl"))
     gateway = Gateway(str(state), log, backends, identity_params=IDENTITY_PARAMS, msg_tools=MSG_TOOLS,
                       guards=[leases.guard], lease_of=leases.active, observers=[monitor])
+    if "escrow" in cfg:  # after the detectors, so holds are decided with the latest alerts
+        gateway.observers.append(Escrow(log, lambda: monitor.alerts, **cfg["escrow"]))
     return gateway, agents
 
 

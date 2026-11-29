@@ -60,5 +60,9 @@
       ],
       "min_span": 6
     }
+  },
+  "escrow": {
+    "pattern": "payment/*",
+    "delay_events": 4
   }
 }

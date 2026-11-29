@@ -73,6 +73,14 @@ def test_business_outcome(clean_run):
     assert store.read("report/2026-11-29") == ["INV-7: paid 500 to DE00 1111"]
 
 
+def test_clean_payment_released_by_escrow_without_intervention(clean_run):
+    """TASK-206 in the live network: the payment instruction is held, then released automatically."""
+    _, events, store, _, _ = clean_run
+    assert store.read("bank/transfer/INV-7") == {"to": "DE00 1111", "amount": 500, "vendor": "V42"}
+    escrow = [e.tool for e in events if e.agent == "causeway" and e.tool.startswith("escrow_")]
+    assert escrow == ["escrow_hold", "escrow_released"]
+
+
 def test_work_flows_between_agents_in_the_causal_graph(clean_run):
     """Precise closure follows direct data reads; session closure also follows what agents carry in context."""
     _, events, _, _, _ = clean_run
@@ -84,7 +92,7 @@ def test_work_flows_between_agents_in_the_causal_graph(clean_run):
     both = CausalGraph(events).both([seed])
     assert pay in both["precise"].events and report not in both["precise"].events  # payment read the invoice directly
     assert {pay, report} <= set(both["session"].events)  # report reached via messages between agents
-    assert set(both["session"].agents) == set(AGENTS)
+    assert set(both["session"].agents) - {"causeway"} == set(AGENTS)  # escrow's hold links to the payment too
 
 
 def test_runs_are_reproducible(clean_run, tmp_path):

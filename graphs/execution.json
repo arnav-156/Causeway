@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 30,
+  "version": 32,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -295,7 +295,16 @@
       "id": "TASK-206",
       "type": "task",
       "label": "Escrow queue with automatic release",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-025"
+        ]
+      },
+      "paths": [
+        "src/causeway/escrow.py",
+        "tests/test_escrow.py"
+      ]
     },
     {
       "id": "TASK-207",

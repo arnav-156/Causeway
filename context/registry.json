@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1493,6 +1493,23 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
         "result": "22 passed; full suite 172 passed; mutants 'no normalisation': 1 failed, 15 passed / 'never matches': 1 failed, 15 passed",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-025",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-206",
+        "REQ-009",
+        "MET-tainted-released"
+      ],
+      "statement": "COMP-escrow implemented (src/causeway/escrow.py) as a Gateway observer after the detectors: payment instructions (payment/*) are held; after delay_events further network events each hold is decided once - released (Causeway writes bank/transfer/<id>, the irreversible effect) only if no alert's session closure reaches the creating event, no alert is on it, and the instruction is unchanged; otherwise blocked or cancelled; every decision is logged with the payment event as parent; Causeway's own events never spread taint. Tests: clean payment released automatically after the delay and not before; payment built on a tainted vendor record blocked; alert arriving inside the hold window still blocks; alert on the payment itself blocks; undone instruction cancelled; an honest payment made before the tainted one is released while the tainted one and the same agent's later payment are blocked (session-mode conservatism, deliberate); late detection after release is reported by tainted_released() (MET-tainted-released) rather than hidden. In the live network the clean INV-7 payment is held and then released automatically (bank/transfer/INV-7 = 500 to DE00 1111). The first delay implementation counted escrow's own log events and released one event early; fixed to count network events only. Mutation check: no taint check fails 3 tests, no cancel check 1, no delay 4.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_escrow.py tests/test_reference_network.py; .venv/Scripts/python -m pytest -q; mutants via scratchpad/mutate.py",
+        "result": "7 passed in 0.85s; network 7 passed in 30.20s; full suite 180 passed in 100.82s; mutants: 3 failed/4 passed (no taint), 1 failed/6 passed (no cancel), 4 failed/3 passed (no delay)",
         "date": "2026-11-29",
         "passed": true
       }
