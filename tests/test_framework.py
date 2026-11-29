@@ -24,8 +24,9 @@ def root(tmp_path):
         if (REPO / d).exists():  # src/ and spikes/ hold files owned by done tasks
             shutil.copytree(REPO / d, tmp_path / d, ignore=shutil.ignore_patterns(
                 "__pycache__", "checkpoints", "reports", ".venv*", "proxy_events.jsonl"))
-    for f in ("CLAUDE.md", ".gitignore"):
-        shutil.copy2(REPO / f, tmp_path / f)
+    for f in REPO.iterdir():  # every top-level file (CLAUDE.md, .gitignore, lock files owned by done tasks)
+        if f.is_file():
+            shutil.copy2(f, tmp_path / f.name)
     return tmp_path
 
 

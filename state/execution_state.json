@@ -21,20 +21,17 @@
       "note": "user approved implementation start (TASK-103) 2026-11-29"
     }
   ],
-  "context_version": 13,
+  "context_version": 16,
   "graph_versions": {
     "knowledge": 3,
     "requirements": 3,
-    "architecture": 8,
+    "architecture": 11,
     "dependency": 5,
-    "execution": 16
+    "execution": 22
   },
   "task_summary": {
     "pending": [
       "TASK-102",
-      "TASK-104",
-      "TASK-105",
-      "TASK-107",
       "TASK-201",
       "TASK-202",
       "TASK-203",
@@ -52,7 +49,10 @@
       "TASK-000",
       "TASK-101",
       "TASK-103",
+      "TASK-104",
+      "TASK-105",
       "TASK-106",
+      "TASK-107",
       "TASK-204",
       "TASK-205",
       "TASK-108"

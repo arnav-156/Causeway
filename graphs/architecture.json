@@ -1,6 +1,6 @@
 {
   "graph": "architecture",
-  "version": 8,
+  "version": 11,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
@@ -16,21 +16,27 @@
       "id": "COMP-mcp-proxy",
       "type": "component",
       "label": "MCP proxy stamping agent identity on every tool call",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001",
         "DEC-007",
         "DEC-008"
+      ],
+      "paths": [
+        "src/causeway/mcp_proxy.py"
       ]
     },
     {
       "id": "COMP-message-bus",
       "type": "component",
       "label": "Mailbox MCP tool server for inter-agent messages, reachable only through the MCP proxy (DEC-007)",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001",
         "DEC-007"
+      ],
+      "paths": [
+        "src/causeway/mailbox_server.py"
       ]
     },
     {
@@ -63,9 +69,12 @@
       "id": "COMP-lease-manager",
       "type": "component",
       "label": "Per-agent leases; revocation for containment",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001"
+      ],
+      "paths": [
+        "src/causeway/leases.py"
       ]
     },
     {
@@ -170,7 +179,7 @@
       "id": "IF-mcp",
       "type": "interface",
       "label": "MCP tool-call boundary between agents and tool servers",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001"
       ]
@@ -179,7 +188,7 @@
       "id": "IF-bus",
       "type": "interface",
       "label": "Mailbox tool API (send_message / read_inbox), reached through IF-mcp and the MCP proxy",
-      "status": "proposed",
+      "status": "implemented",
       "evidence": [
         "FACT-001",
         "DEC-007"

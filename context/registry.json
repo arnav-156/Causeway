@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 16,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1349,6 +1349,68 @@
       "verification": {
         "command": "python -m pytest -q tests/test_undo_planner.py; python -m pytest -q; mutants in a scratch copy",
         "result": "7 passed in 0.81s; full suite 131 passed; mutants: 5 failed, 2 passed (no superseded rule) / 1 failed, 6 passed (no stale check)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-011",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "DEC-005",
+        "FACT-016",
+        "TASK-104"
+      ],
+      "statement": "Gateway run/test environment: repo-root .venv created with --system-site-packages (reuses the system networkx, jsonschema and pytest from FACT-011) plus mcp==2.3.0 installed under the TASK-108 lock (requirements-gateway.lock). Canonical test command: .venv/Scripts/python -m pytest -q. System python fails loudly (collection error) on gateway tests rather than skipping them.",
+      "rationale": "Made within the user-approved TASK-104 under DEC-005 (one pinned venv per component). Installing only the already-approved pinned mcp set avoids new downloads; system-site-packages avoids reinstalling the framework's dependencies. A silent importorskip was rejected (audit finding m15). Trade-off: the venv depends on the system's framework packages; a fully isolated lock can replace it if teammates' machines differ."
+    },
+    {
+      "id": "VER-018",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-104",
+        "REQ-002"
+      ],
+      "statement": "COMP-mcp-proxy implemented (src/causeway/mcp_proxy.py on mcp 2.3.0): per-agent streamable-HTTP endpoints (identity = endpoint), stdio backends that keep state in the Causeway state store with read journaling, serialised calls, one provenance event per call with agent, tool, args, read set (key + version seen) and write set (version, pre/post image), kind msg for mailbox tools, outcome ok/error/refused, guard hook for leases/detectors/escrow, identity parameters injected and hidden. Tests with real stdio backends: write/read attribution with pre-images; message send and inbox read linked in the causal graph (session closure taints intake's message; data-flow closure reaches the reader); forged sender overridden; guard refusal logged with no backend effect; backend crash and unknown tool logged; real MCP client over HTTP on two agent endpoints, unknown agent 404, log chain verifies. StateStore gained journal_reads/reads_since/versions_since, provenance events an outcome field. Mutation check: removing identity injection or read attribution each fails 2 tests. Not covered: leases/revocation (TASK-107), parallel in-flight calls (serialised by design), real reference-network agents (TASK-102).",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_mcp_proxy.py; .venv/Scripts/python -m pytest -q; mutants in a scratch copy",
+        "result": "6 passed in 21.43s; full suite 138 passed in 62.65s; mutants: 2 failed, 4 passed (no identity injection) / 2 failed, 4 passed (no read attribution)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-019",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-105",
+        "REQ-002"
+      ],
+      "statement": "COMP-message-bus implemented (src/causeway/mailbox_server.py): mailbox MCP server run as a proxy backend (python -m causeway.mailbox_server); messages are state-store writes mailbox/<to>/<n> (sender, recipient, body) and inbox reads are journaled store reads, so every message is a provenance event in the same causal graph as tool calls; per-reader cursor delivers each message once; recipients validated against CAUSEWAY_AGENTS, self-messages and bodies over 64 KiB rejected with nothing written and the reason returned to the agent (ToolError); IDENTITY_PARAMS/MSG_TOOLS exported for the Gateway config. Through the proxy with a real stdio mailbox: an agent forging reader='payments' gets only its own (empty) inbox, the recipient gets the message, an unknown recipient is a logged error with no state written, and send -> read is a data-flow edge while the spy's read is not. Proxy tests now run against the real bus (test mailbox removed); test fixtures now copy every top-level repo file. Mutation check: removing the cursor fails 1 test, removing recipient validation fails 2.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_mailbox.py tests/test_mcp_proxy.py; .venv/Scripts/python -m pytest -q; mutants in a scratch copy",
+        "result": "13 passed in 22.41s; full suite 145 passed in 61.78s; mutants: 1 failed, 6 passed (no cursor) / 2 failed, 5 passed (no recipient check)",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-020",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-107",
+        "REQ-010",
+        "REQ-018"
+      ],
+      "statement": "COMP-lease-manager implemented (src/causeway/leases.py): one active lease per agent in its own SQLite table (not the versioned state store), issue is idempotent while active, revoke needs a reason, re-admission issues a new lease id, history kept, issue/revoke audited as 'causeway' effect events in the provenance log; LeaseManager.guard plugs into the Gateway guard hook and the Gateway gained lease_of so every event records its lease. Through the proxy with a real stdio backend: after revoking intake its next write is refused before the backend runs (state unchanged, logged 'refused' with no lease), payments keeps reading normally (REQ-018), the re-admitted intake works under a new lease, and the session closure from intake's old write does not include its unrelated work under the new lease. Mutation check: a no-op guard fails 2 tests, not recording leases fails 1. The first version of the containment test expected the re-admitted agent's read of the tainted key to be untainted; that expectation was wrong (data flow taints it in any mode) and the scenario was changed to unrelated work.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_leases.py; .venv/Scripts/python -m pytest -q; mutants in a scratch copy",
+        "result": "5 passed in 3.72s; full suite 150 passed in 73.10s; mutants: 2 failed, 3 passed (no-op guard) / 1 failed, 4 passed (lease not recorded)",
         "date": "2026-11-29",
         "passed": true
       }

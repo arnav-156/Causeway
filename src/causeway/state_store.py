@@ -31,6 +31,12 @@ CREATE TABLE IF NOT EXISTS versions (
     ts       REAL    NOT NULL,
     UNIQUE (key, version)
 );
+CREATE TABLE IF NOT EXISTS reads (     -- journal of tool-server reads (journal_reads=True), for read sets
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    key      TEXT    NOT NULL,
+    version  INTEGER,                             -- version seen; NULL if the key did not exist
+    ts       REAL    NOT NULL
+);
 """
 
 
@@ -57,10 +63,12 @@ def _load(text):
 
 
 class StateStore:
-    def __init__(self, path: str = ":memory:"):
+    def __init__(self, path: str = ":memory:", *, journal_reads: bool = False):
+        """journal_reads=True (tool servers) records every read() so the proxy can build read sets."""
         # ponytail: one connection behind one lock; per-key locking if write throughput ever matters.
-        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db = sqlite3.connect(path, check_same_thread=False, timeout=30)
         self._lock = threading.Lock()
+        self.journal_reads = journal_reads
         with self._lock, self._db:
             self._db.executescript(SCHEMA)
 
@@ -116,6 +124,10 @@ class StateStore:
     def read(self, key: str, default: Any = None) -> Any:
         """Current value, or `default` if the key is missing or deleted."""
         h = self._rows("SELECT rev FROM versions WHERE key=? ORDER BY version DESC LIMIT 1", (key,))
+        if self.journal_reads:
+            with self._lock, self._db:
+                self._db.execute("INSERT INTO reads (key, version, ts) VALUES (?,?,?)",
+                                 (key, h[0].version if h else None, time.time()))
         return default if not h or h[0].deleted else h[0].value
 
     def exists(self, key: str) -> bool:
@@ -142,6 +154,20 @@ class StateStore:
             if not v.deleted:
                 out[v.key] = v.value
         return out
+
+    def versions_since(self, rev: int) -> list[Version]:
+        """Writes after global revision `rev`, in order (the proxy's write set for one call)."""
+        return self._rows("SELECT rev FROM versions WHERE rev>? ORDER BY rev", (rev,))
+
+    def read_mark(self) -> int:
+        with self._lock:
+            return self._db.execute("SELECT coalesce(max(id), 0) FROM reads").fetchone()[0]
+
+    def reads_since(self, mark: int) -> list[tuple[str, int | None]]:
+        """Journaled reads after `mark`, as (key, version seen), de-duplicated in first-seen order."""
+        with self._lock:
+            rows = self._db.execute("SELECT key, version FROM reads WHERE id>? ORDER BY id", (mark,)).fetchall()
+        return list(dict.fromkeys((k, v) for k, v in rows))
 
     def head_rev(self) -> int:
         with self._lock:

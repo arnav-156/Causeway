@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 16,
+  "version": 22,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -134,13 +134,36 @@
       "id": "TASK-104",
       "type": "task",
       "label": "MCP proxy with agent identity",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-018"
+        ]
+      },
+      "paths": [
+        "src/causeway/mcp_proxy.py",
+        "tests/test_mcp_proxy.py",
+        "tests/servers/records_server.py",
+        "requirements-gateway.lock"
+      ],
+      "evidence": [
+        "DEC-011"
+      ]
     },
     {
       "id": "TASK-105",
       "type": "task",
       "label": "Mailbox MCP server behind the proxy (messages logged as read/write events)",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-019"
+        ]
+      },
+      "paths": [
+        "src/causeway/mailbox_server.py",
+        "tests/test_mailbox.py"
+      ]
     },
     {
       "id": "TASK-106",
@@ -161,7 +184,16 @@
       "id": "TASK-107",
       "type": "task",
       "label": "Leases and revocation (containment)",
-      "status": "pending"
+      "status": "done",
+      "attrs": {
+        "verified_by": [
+          "VER-020"
+        ]
+      },
+      "paths": [
+        "src/causeway/leases.py",
+        "tests/test_leases.py"
+      ]
     },
     {
       "id": "TASK-201",

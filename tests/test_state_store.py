@@ -103,6 +103,21 @@ def test_concurrent_writers_keep_versions_contiguous(store):
     assert all(hist[i].pre_image == hist[i - 1].value for i in range(1, len(hist)))  # chain unbroken
 
 
+def test_read_journal_and_versions_since_for_proxy_attribution(tmp_path):
+    path = str(tmp_path / "s.db")
+    server = StateStore(path, journal_reads=True)  # what a tool server opens
+    gateway = StateStore(path)                     # what the proxy opens (no journaling of its own reads)
+    server.write("a", 1)
+    rev, mark = gateway.head_rev(), gateway.read_mark()
+    server.read("a"); server.read("a"); server.read("missing")
+    server.write("b", 2)
+    gateway.read("a")  # not journaled
+    assert gateway.reads_since(mark) == [("a", 1), ("missing", None)]  # de-duplicated, version seen
+    assert [(v.key, v.version) for v in gateway.versions_since(rev)] == [("b", 1)]
+    server.close()
+    gateway.close()
+
+
 # ------------------------------------------------------------------ negative cases
 @pytest.mark.parametrize("value", [object(), {1, 2}, math.nan])
 def test_non_json_value_rejected_and_nothing_written(store, value):

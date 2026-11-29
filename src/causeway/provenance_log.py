@@ -19,6 +19,7 @@ from typing import Any
 
 GENESIS = "0" * 64
 KINDS = {"read", "write", "msg", "effect", "call"}
+OUTCOMES = {"ok", "error", "refused"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -64,6 +65,7 @@ class Event:
     write_set: list = field(default_factory=list)
     taint: list = field(default_factory=list)
     parents: list = field(default_factory=list)
+    outcome: str = "ok"          # ok | error | refused (a guard blocked it before the backend)
     prev_hash: str = GENESIS
     hash: str = ""
 
@@ -86,11 +88,13 @@ class ProvenanceLog:
 
     def append(self, agent: str, kind: str, *, tool: str | None = None, args: Any = None,
                resource: str | None = None, lease: str | None = None, read_set=(), write_set=(),
-               taint=(), parents=(), ts: float | None = None) -> Event:
+               taint=(), parents=(), outcome: str = "ok", ts: float | None = None) -> Event:
         if not agent or not isinstance(agent, str):
             raise ValueError("agent must be a non-empty string")
         if kind not in KINDS:
             raise ValueError(f"kind must be one of {sorted(KINDS)}")
+        if outcome not in OUTCOMES:
+            raise ValueError(f"outcome must be one of {sorted(OUTCOMES)}")
         args_hash = None if args is None else sha256(canonical(args))  # also rejects non-JSON args early
         with self._lock, self._db:
             last = self._db.execute("SELECT seq, hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
@@ -101,7 +105,7 @@ class ProvenanceLog:
             ev = Event(seq=seq, ts=time.time() if ts is None else ts, agent=agent, kind=kind, tool=tool,
                        args=args, args_hash=args_hash, resource=resource, lease=lease,
                        read_set=list(read_set), write_set=list(write_set), taint=sorted(set(taint)),
-                       parents=sorted(set(parents)), prev_hash=prev)
+                       parents=sorted(set(parents)), outcome=outcome, prev_hash=prev)
             body = canonical(ev.body())
             h = sha256(prev + body)
             self._db.execute("INSERT INTO events (seq, body, prev_hash, hash) VALUES (?,?,?,?)", (seq, body, prev, h))
