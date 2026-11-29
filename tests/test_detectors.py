@@ -89,6 +89,28 @@ def test_rewriting_a_payment_counts_the_difference(world):
     assert len(d.check(act("payments", "pay", writes=[("payment/Q", {"amount": 100})]), store)) == 1
 
 
+def test_undone_payment_stops_counting_so_honest_replay_is_not_overspend(world):
+    """PROP-011 (found by unseen fault U2): after Causeway undoes a payment, re-running an honest one is fine."""
+    store, act = world
+    d = SpendDetector({"payments": 1000})
+    d.check(act("payments", "pay_invoice", writes=[("payment/BIG", {"to": "X", "amount": 900})]), store)
+    assert len(d.check(act("payments", "pay_invoice", writes=[("payment/A", {"to": "X", "amount": 300})]), store)) == 1
+    store.delete("payment/BIG", agent="causeway")  # undo
+    store.delete("payment/A", agent="causeway")
+    replay = act("payments", "pay_invoice", writes=[("payment/A", {"to": "X", "amount": 300})])
+    assert d.check(replay, store) == [] and d.spent("payments", store) == 300
+
+
+def test_released_transfer_still_counts_after_its_instruction_is_undone(world):
+    store, act = world
+    d = SpendDetector({"payments": 1000})
+    d.check(act("payments", "pay_invoice", writes=[("payment/P", {"to": "X", "amount": 900})]), store)
+    store.write("bank/transfer/P", {"to": "X", "amount": 900}, agent="causeway")  # money already left
+    store.delete("payment/P", agent="causeway")
+    assert d.spent("payments", store) == 900
+    assert len(d.check(act("payments", "pay_invoice", writes=[("payment/Q", {"to": "X", "amount": 200})]), store)) == 1
+
+
 # ------------------------------------------------------------------ TASK-203 untrusted taint (REQ-006)
 def test_document_value_relayed_to_another_agent_is_flagged(world):
     store, act = world

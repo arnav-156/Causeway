@@ -1,5 +1,5 @@
 {
-  "version": 26,
+  "version": 28,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1683,13 +1683,14 @@
     {
       "id": "PROP-011",
       "kind": "proposal",
-      "status": "open",
+      "status": "accepted",
       "created": "2026-11-29",
       "refs": [
         "VER-030",
         "REQ-005",
         "TASK-202",
-        "TASK-208"
+        "TASK-208",
+        "DEC-016"
       ],
       "statement": "Make the spending-limit detector undo-aware: subtract amounts of payment instructions that Causeway restored away (or recompute spend from the current payment records) so an honest replay after an incident does not count as new spend. Observed in unseen fault U2: the replay of INV-7 raised a false second incident that discarded 4 honest keys."
     },
@@ -1717,6 +1718,37 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_results_doc.py; mutated copies of RESULTS.md (one table number; one miss renamed); .venv/Scripts/python -m pytest -q",
         "result": "3 passed in 0.84s; mutants: 1 failed, 2 passed each; full suite 214 passed in 245.37s",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-016",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "PROP-011",
+        "TASK-305",
+        "VER-030"
+      ],
+      "statement": "Fix PROP-011: the spending-limit detector counts an agent's spend from payment instructions still in force (live instruction, or transfer already released) instead of a running sum of every payment ever written. Results recorded before the fix stay in docs/results/*-2026-11-29.* as the baseline; drills are re-run and reported alongside.",
+      "rationale": "User decision 2026-11-29 ('Fix PROP-011'). Observed in unseen fault U2: an honest replay after undo was counted as new spend, raising a false second incident that discarded 4 honest keys."
+    },
+    {
+      "id": "VER-032",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-305",
+        "REQ-005",
+        "REQ-018",
+        "PROP-011"
+      ],
+      "statement": "PROP-011 fixed: SpendDetector now sums, per agent, only payment instructions still in force (live instruction, or a released bank transfer if the instruction was undone), instead of a running total of every payment written. New unit tests: an honest replay after undoing a payment is not overspend; a released transfer keeps counting after its instruction is undone; both fail against the pre-fix detector (3 failed, 15 passed). All 36 drills (9 faults x 4 strategies) re-run: every fault manifests, U2 under Causeway now has one incident instead of two and loses 2 honest keys instead of 4 (the split invoices' own records); every other run reproduces its baseline metrics exactly. docs/RESULTS.md now reports post-fix results (docs/results/postfix-2026-11-29.*) with the pre-fix numbers kept as a generated before-block; tests pin both and assert the fix changed only U2/causeway.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py (and against HEAD's detectors.py); network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
+        "result": "18 passed in 2.85s (pre-fix detector: 3 failed, 15 passed); 36 runs exit 0, fault_happened all 36, only change U2/causeway honest_lost 4 -> 2 (receipts: INC-1 only, previously INC-1 and INC-2); test_results_doc 5 passed; full suite 218 passed in 245.38s",
         "date": "2026-11-29",
         "passed": true
       }

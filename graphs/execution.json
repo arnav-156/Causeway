@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 45,
+  "version": 47,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -457,6 +457,29 @@
         "docs/results/unseen-2026-11-29.md",
         "docs/results/unseen-2026-11-29.json",
         "docs/TASK-304_REPORT.md"
+      ]
+    },
+    {
+      "id": "TASK-305",
+      "type": "task",
+      "status": "done",
+      "label": "Undo-aware spending-limit detector (PROP-011)",
+      "evidence": [
+        "DEC-016",
+        "PROP-011"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-032"
+        ]
+      },
+      "paths": [
+        "src/causeway/detectors.py",
+        "tests/test_detectors.py",
+        "docs/results/postfix-2026-11-29.md",
+        "docs/results/postfix-2026-11-29.json",
+        "docs/RESULTS.md",
+        "tests/test_results_doc.py"
       ]
     }
   ],
@@ -995,6 +1018,31 @@
       "source": "TASK-303",
       "target": "TASK-304",
       "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-305",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-305",
+      "target": "TASK-304",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-305",
+      "target": "COMP-detector-spend",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-305",
+      "target": "REQ-005",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-305",
+      "target": "REQ-018",
+      "relation": "verifies"
     }
   ]
 }

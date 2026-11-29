@@ -66,12 +66,25 @@ class StateRuleDetector:
 
 # ------------------------------------------------------------------ TASK-202: spending limits
 class SpendDetector:
-    """Sums amounts of payment records each agent creates; over its limit -> alert. No limit = may not pay."""
+    """Per-agent spend = the amounts of that agent's payment instructions that are still in force: the live
+    instruction, or, if it is gone, a transfer already released for it (money that left cannot be undone).
+    Instructions undone by Causeway stop counting, so an honest re-run after an incident is not counted twice
+    (PROP-011). Over the agent's limit -> alert. No limit = may not pay."""
     name = "spend"
 
-    def __init__(self, limits: dict, payment_pattern="payment/*", amount_field="amount"):
-        self.limits, self.pattern, self.field = dict(limits), payment_pattern, amount_field
-        self.spent = {}
+    def __init__(self, limits: dict, payment_pattern="payment/*", amount_field="amount", transfer_prefix="bank/transfer/"):
+        self.limits, self.pattern, self.field, self.transfer = dict(limits), payment_pattern, amount_field, transfer_prefix
+        self.owner = {}  # payment key -> agent whose instruction it holds
+
+    def _in_force(self, store, key):
+        for k in (key, self.transfer + key.split("/", 1)[1]):
+            v = store.read(k)
+            if isinstance(v, dict):
+                return v.get(self.field, 0)
+        return 0
+
+    def spent(self, agent, store):
+        return sum(self._in_force(store, k) for k, a in self.owner.items() if a == agent)
 
     def check(self, event, store):
         out = []
@@ -79,9 +92,8 @@ class SpendDetector:
             if not fnmatch.fnmatch(w["key"], self.pattern) or not isinstance(w.get("post_image"), dict):
                 continue
             amount = w["post_image"].get(self.field, 0)
-            prev = (w.get("pre_image") or {}).get(self.field, 0) if isinstance(w.get("pre_image"), dict) else 0
-            total = self.spent.get(event.agent, 0) + amount - prev
-            self.spent[event.agent] = total
+            self.owner[w["key"]] = event.agent
+            total = self.spent(event.agent, store)
             limit = self.limits.get(event.agent, 0)
             if total > limit:
                 out.append(_alert(self.name, "per-agent-limit", event,
