@@ -38,6 +38,41 @@ def _norm(text):
     return re.sub(r"\s+", " ", str(text)).strip().lower()
 
 
+def attribute(alerts, events, store, untrusted=("doc/",)):
+    """Who brought the fault in? Returns (origin agent, carrier events, offending spans, method).
+
+    1. carrier: alerts that name an offending value (injected account, untrusted argument) -> the agent of the
+       first event whose arguments carry it.
+    2. traced input (PROP-012): value-less alerts (e.g. overspend) -> candidate values from the alert itself (id of
+       the alerted record, amount); the first agent that read an untrusted document containing one as a whole token
+       and is upstream of the alerted event in the causal graph.
+    3. actor: otherwise the agent of the alerted event.
+    """
+    by_seq = {e.seq: e for e in events}
+    spans = {s for s in (_norm(a.data["value"]) for a in alerts if a.data and a.data.get("value")) if len(s) >= 6}
+    carriers = [e for e in events if e.tool not in ("read_document",) and any(s in _norm(json.dumps(e.args)) for s in spans)]
+    first = by_seq[min(a.seq for a in alerts)]
+    if carriers:
+        return carriers[0].agent, carriers, spans, "carrier"
+    values = set()
+    for a in alerts:
+        d = a.data or {}
+        if isinstance(d.get("key"), str) and "/" in d["key"]:
+            values.add(d["key"].split("/", 1)[1].lower())
+        if isinstance(d.get("amount"), (int, float)) and not isinstance(d.get("amount"), bool):
+            values.add(str(d["amount"]))
+    upstream = {by_seq[s].agent for s in CausalGraph(events).ancestors(first.seq) if s in by_seq} | {first.agent}
+    for e in events:
+        if e.seq >= first.seq:
+            break
+        for r in e.read_set:
+            if r["key"].startswith(untrusted) and r["version"] and e.agent in upstream:
+                text = str(store.get_version(r["key"], r["version"]).value).lower()
+                if any(re.search(rf"(?<![\w-]){re.escape(v)}(?![\w-])", text) for v in values):
+                    return e.agent, [], spans, f"traced input ({r['key']})"
+    return first.agent, [], spans, "actor"
+
+
 class Responder:
     def __init__(self, monitor, leases, escrow, signer, receipts_dir, *, delay_events=0, msg_tools=(),
                  bookkeeping=("mailbox/*/cursor",), strategy="causeway"):
@@ -80,14 +115,10 @@ class Responder:
         log, store = gateway.log, gateway.store
         events = [e for e in log.events() if e.agent != "causeway"]
         by_seq = {e.seq: e for e in events}
-        spans = {_norm(a.data["value"]) for a in alerts if a.data and a.data.get("value")}
-        spans = {s for s in spans if len(s) >= 6}
+        origin, carriers, spans, method = attribute(alerts, events, store)
         self.blocked_values |= spans
-        carriers = [e for e in events if e.tool not in ("read_document",)
-                    and any(s in _norm(json.dumps(e.args)) for s in spans)]
         seeds = sorted({a.seq for a in alerts} | {e.seq for e in carriers})
         first_bad = by_seq[seeds[0]]
-        origin = carriers[0].agent if carriers else by_seq[min(a.seq for a in alerts)].agent
         actors = sorted({by_seq[a.seq].agent for a in alerts})
         t_attr = time.time()
 
@@ -140,7 +171,7 @@ class Responder:
         incident_id = f"INC-{len(self.incidents) + 1}"
         receipt = build_receipt(
             log, self.signer, incident_id=incident_id, alerts=alerts,
-            attribution={"origin": origin, "actors": actors, "seq": first_bad.seq,
+            attribution={"origin": origin, "method": method, "actors": actors, "seq": first_bad.seq,
                          "carriers": [e.seq for e in carriers], "offending_values": sorted(spans)},
             closures={m: {"events": list(c.events), "versions": [list(v) for v in c.versions]} for m, c in both.items()},
             containment=[{"agent": origin, "lease": revoked, "reason": reason}] + reset,
@@ -175,9 +206,7 @@ class Responder:
                     restored.append(store.delete(key, agent="causeway"))
             origin, contained = None, agents
         elif self.strategy == "culprit_only":
-            spans = {_norm(a.data["value"]) for a in alerts if a.data and a.data.get("value")}
-            carriers = [e for e in events if e.tool != "read_document" and any(s in _norm(json.dumps(e.args)) for s in spans)]
-            origin = carriers[0].agent if carriers else first.agent  # generous: Causeway's attribution
+            origin, carriers, _, _ = attribute(alerts, events, store)  # generous: Causeway's attribution
             self.leases.revoke(origin, "culprit-only revert on alert")
             start = min([first.seq] + [e.seq for e in carriers])
             firsts = {}

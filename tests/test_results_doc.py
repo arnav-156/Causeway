@@ -7,7 +7,8 @@ from causeway.scoring import changes_table, results_tables, summary_table
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = (ROOT / "docs/RESULTS.md").read_text(encoding="utf-8")
-ROWS = json.loads((ROOT / "docs/results/current-2026-11-29.json").read_text())  # current system (after PROP-011, PROP-010)
+ROWS = json.loads((ROOT / "docs/results/latest-2026-11-29.json").read_text())  # current system (after PROP-011/010/012)
+CURRENT = json.loads((ROOT / "docs/results/current-2026-11-29.json").read_text())  # after PROP-010, before PROP-012
 POSTFIX = json.loads((ROOT / "docs/results/postfix-2026-11-29.json").read_text())  # after PROP-011, before PROP-010
 BASELINE = (json.loads((ROOT / "docs/results/matrix-2026-11-29.json").read_text())
             + json.loads((ROOT / "docs/results/unseen-2026-11-29.json").read_text()))  # recorded before the fix
@@ -57,8 +58,18 @@ def test_prop011_fix_changed_only_what_it_targets():
 
 def test_prop010_block_and_scope():
     block = DOC.split("<!-- prop010:begin -->")[1].split("<!-- prop010:end -->")[0].strip()
-    assert block == changes_table(POSTFIX, ROWS, "What the PROP-010 fix changed").strip()
-    before, after, changed = _changed(POSTFIX, ROWS)
+    assert block == changes_table(POSTFIX, CURRENT, "What the PROP-010 fix changed").strip()
+    before, after, changed = _changed(POSTFIX, CURRENT)
     assert sorted(changed) == [("F3-overspend", "causeway"), ("F3-overspend", "culprit_only"),
                                ("U2-split-invoice", "causeway"), ("U2-split-invoice", "culprit_only")]
     assert all(after[k]["honest_lost"] == 0 and after[k]["attributed_to"] == "payments" for k in changed)
+
+
+def test_prop012_block_and_scope():
+    block = DOC.split("<!-- prop012:begin -->")[1].split("<!-- prop012:end -->")[0].strip()
+    assert block == changes_table(CURRENT, ROWS, "What the PROP-012 fix changed").strip()
+    before, after, changed = _changed(CURRENT, ROWS)
+    assert sorted(changed) == [("F3-overspend", "causeway"), ("F3-overspend", "culprit_only"),
+                               ("U2-split-invoice", "causeway"), ("U2-split-invoice", "culprit_only")]
+    assert all(after[k]["attributed_to"] == "intake" and after[k]["attribution_correct"] for k in changed)
+    assert all(after[k]["honest_lost"] == before[k]["honest_lost"] == 0 for k in changed if k[1] == "causeway")

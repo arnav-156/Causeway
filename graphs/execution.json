@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 49,
+  "version": 51,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -505,6 +505,29 @@
         "docs/RESULTS.md",
         "tests/test_results_doc.py",
         "src/causeway/scoring.py"
+      ]
+    },
+    {
+      "id": "TASK-307",
+      "type": "task",
+      "status": "done",
+      "label": "Trace value-less alerts to the agent that brought the input in (PROP-012)",
+      "evidence": [
+        "DEC-018",
+        "PROP-012"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-034"
+        ]
+      },
+      "paths": [
+        "src/causeway/incident.py",
+        "tests/test_attribution.py",
+        "docs/results/latest-2026-11-29.md",
+        "docs/results/latest-2026-11-29.json",
+        "docs/RESULTS.md",
+        "tests/test_results_doc.py"
       ]
     }
   ],
@@ -1087,6 +1110,26 @@
     {
       "source": "TASK-306",
       "target": "REQ-006",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-307",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-307",
+      "target": "TASK-306",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-307",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-307",
+      "target": "REQ-016",
       "relation": "verifies"
     }
   ]

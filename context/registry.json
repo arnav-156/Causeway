@@ -1,5 +1,5 @@
 {
-  "version": 30,
+  "version": 32,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1788,14 +1788,45 @@
     {
       "id": "PROP-012",
       "kind": "proposal",
-      "status": "open",
+      "status": "accepted",
       "created": "2026-11-29",
       "refs": [
         "VER-033",
         "TASK-208",
-        "REQ-016"
+        "REQ-016",
+        "DEC-018"
       ],
       "statement": "Attribute alerts that carry no offending value (e.g. a spending-limit alert) by tracing the alerted event's inputs back through the causal graph - e.g. the payment read invoice/INV-10, written by intake's create_invoice from an untrusted document - instead of falling back to the agent that performed the alerted action. Exposed by the PROP-010 fix: F3 and U2 are now attributed to payments rather than intake."
+    },
+    {
+      "id": "DEC-018",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "PROP-012",
+        "TASK-307",
+        "VER-033"
+      ],
+      "statement": "Fix PROP-012: when no event carries an offending value (e.g. a spending-limit alert), attribution takes candidate values from the alert itself (the id of the alerted record and the amount), finds untrusted documents containing them as whole tokens, and names the first agent that read such a document and is upstream of the alerted event in the causal graph; otherwise it falls back to the acting agent. Attribution only - undo seeds are unchanged. One shared attribute() serves Causeway and the culprit_only baseline (which is given Causeway's attribution by design, DEC-015).",
+      "rationale": "User decision 2026-11-29 ('Fix PROP-012'). After the PROP-010 fix, F3 and U2 were attributed to payments (the agent that paid) instead of intake (which brought the inflated invoices in)."
+    },
+    {
+      "id": "VER-034",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-307",
+        "REQ-016",
+        "PROP-012"
+      ],
+      "statement": "PROP-012 fixed: a shared attribute() (src/causeway/incident.py) names the origin by carrier events when alerts carry an offending value, otherwise traces value-less alerts (e.g. overspend) to the first upstream agent that read an untrusted document containing the alerted record's id or amount as a whole token, falling back to the acting agent; receipts record the method. Used by Causeway and by the culprit_only baseline (given Causeway's attribution by design). Unit tests: overspend traced to intake; actor fallback when no document holds the values; whole-token matching (25000 vs 250000, INV-10 vs INV-100); a document reader that is not upstream is not blamed; carrier path unchanged; removing the upstream check fails a test. All 36 drills re-run: only F3 and U2 under causeway and culprit_only changed - attribution now intake (correct) with method 'traced input (doc/INV-10)' on F3; Causeway on the 5 caught faults: attribution 5/5, residual 0, no bad money, 0 honest keys lost; culprit_only now reverts intake's writes, so its residual on F3/U2 rose by 1 each. Doc test caught the containment range drifting to 0.20-0.35 s and the text was updated from the data.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_attribution.py; upstream-check mutant; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
+        "result": "5 passed in 1.67s; mutant: 1 failed, 4 passed; 36 runs exit 0, fault_happened all 36, changed rows F3/U2 x causeway/culprit_only only (docs/RESULTS.md prop012 block); test_results_doc 7 passed; full suite 228 passed in 247.22s",
+        "date": "2026-11-29",
+        "passed": true
+      }
     }
   ]
 }
