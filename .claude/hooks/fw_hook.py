@@ -23,33 +23,52 @@ ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().par
 FW = [sys.executable, str(ROOT / "framework" / "tools" / "fw.py"), "--root", str(ROOT)]
 
 # Denied outright. Patterns match anywhere in the command (covers chained commands).
+# Matched against the command with backslashes turned into slashes. S = rest of one command segment.
+S = r"[^|;&\n]*"
+GIT = r"\bgit(\.exe)?(\s+(-[Cc]\s+\S+|--?[\w-]+(=\S+)?))*\s+"  # then the subcommand; tolerates `git -C dir`, git.exe
+RM = r"\b(rm|ri|del|erase|rd|rmdir|Remove-Item)\b"
+FW_DATA = r"(context/registry\.json|graphs/\w+\.json|state/version_log\.jsonl|state/execution_state\.json)"
+PROTECTED = r"(docs/sources/|state/version_log\.jsonl|state/execution_state\.json|context/INDEX\.md)"
+WRITE_VERB = (r"\b(sed\s+-i|perl\s+-i|Set-Content|Add-Content|Out-File|Clear-Content|tee|mv|cp|Move-Item|Copy-Item|"
+              r"Rename-Item|rm|ri|del|erase|Remove-Item|truncate|os\.(remove|unlink|rename|replace)|unlink|shutil\.\w+|"
+              r"write_(text|bytes))\b")
 DENY = [
     (r"\brm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|-r\s+-f|-f\s+-r|--recursive\s+--force|--force\s+--recursive)\b", "recursive force delete"),
+    (RM + S + r"\s-r\w*\b" + S + r"\s-f\w*\b|" + RM + S + r"\s-f\w*\b" + S + r"\s-r\w*\b", "recursive force delete"),
     (r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*\s+.*\b(context|graphs|state|docs/sources|framework|\.claude|\.git)\b", "recursive delete of framework data"),
-    (r"\bgit\s+push\b.*(--force\b|--force-with-lease\b|\s-f\b|\s\+\S)", "force push"),
-    (r"\bgit\s+reset\s+--hard\b", "git reset --hard"),
-    (r"\bgit\s+clean\s+-[a-zA-Z]*f", "git clean -f"),
-    (r"\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)", "discard all working-tree changes"),
-    (r"\bgit\s+branch\s+-D\b", "force branch delete"),
-    (r"\bgit\s+filter-(branch|repo)\b", "history rewrite"),
+    (r"\b(Remove-Item|ri)\b" + S + r"\s-r\w*\b", "recursive Remove-Item"),
+    (r"\b(rmdir|rd)\b" + S + r"\s/s\b", "recursive rmdir"),
+    (r"\b(del|erase)\b" + S + r"\s/[sq]\b", "recursive del"),
+    (GIT + r"\bpush\b" + S + r"(--force\b|--force-with-lease\b|\s-f\b|\s\+\S)", "force push"),
+    (GIT + r"\breset\b" + S + r"--hard\b", "git reset --hard"),
+    (GIT + r"\bclean\s+-[a-zA-Z]*f", "git clean -f"),
+    (GIT + r"\b(checkout|restore)\b(?!" + S + r"--staged)" + S + r"\s(--\s+)?\.(\s|$)", "discard all working-tree changes"),
+    (GIT + r"\bbranch\b" + S + r"((?-i:-D)\b|--delete\b" + S + r"--force|--force\b" + S + r"--delete)", "force branch delete"),
+    (GIT + r"\bfilter-(branch|repo)\b", "history rewrite"),
+    (GIT + r"\bupdate-ref\s+-d\b", "ref deletion"),
+    (r"\bgh\s+repo\s+delete\b", "repository deletion"),
+    (r"\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^;&\n]*\|\s*(sh|bash|zsh|python\w*|iex|Invoke-Expression)\b",
+     "executing downloaded code"),
     (r"\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE\s+TABLE)\b", "destructive SQL"),
-    (r"Remove-Item\b.*-Recurse", "recursive Remove-Item"),
-    (r"\b(rmdir|rd)\s+/s\b", "recursive rmdir"),
-    (r"\bdel\s+/[sq]\b", "recursive del"),
     (r"\b(mkfs|format\s+[a-zA-Z]:|diskpart)\b", "disk format"),
     (r"\bdd\s+if=", "raw disk write"),
     (r"(^|[;&|]\s*)(shutdown|reboot)\b", "power control"),
-    (r">\s*\S*(context/registry\.json|graphs/\w+\.json|state/version_log\.jsonl)", "shell redirect over framework data"),
+    (r">\s*\S*" + FW_DATA, "shell redirect over framework data"),
+    (r"\b(Set-Content|Out-File|Add-Content|Clear-Content)\b" + S + FW_DATA, "shell overwrite of framework data"),
     (r"\bchmod\s+-R\s+777\b", "world-writable permissions"),
 ]
-# Outward-facing or paid: require explicit user confirmation.
+# Outward-facing, paid, or touching pinned files: require explicit user confirmation.
 ASK = [
-    (r"\bgit\s+push\b", "git push publishes commits"),
+    (WRITE_VERB + S + PROTECTED, "shell command writes, moves or deletes a pinned/generated file"),
+    (RM + S + r"\s-r\w*\b", "recursive delete"),
+    (GIT + r"\bstash\s+(drop|clear)\b", "discarding stashed work"),
+    (r"\bgh\s+pr\s+merge\b", "merging a pull request"),
+    (GIT + r"\bpush\b", "git push publishes commits"),
     (r"\b(npm|pnpm|yarn)\s+publish\b|\btwine\s+upload\b|\bgh\s+release\s+create\b", "package/release publish"),
     (r"\b(vercel|netlify|fly|heroku|firebase|gcloud|aws|az)\b.*\b(deploy|up|create)\b", "cloud deploy / paid resource"),
     (r"\bkubectl\s+(apply|delete)\b|\bterraform\s+(apply|destroy)\b", "infrastructure change"),
 ]
-PROTECTED_EDIT = ["docs/sources/", "state/version_log.jsonl"]
+PROTECTED_EDIT = ["docs/sources/", "state/version_log.jsonl", "state/execution_state.json", "context/INDEX.md"]
 VALIDATE_PREFIXES = ["context/", "graphs/", "state/execution_state.json", "framework/schemas/"]
 
 
@@ -80,7 +99,7 @@ def ask(reason):
 
 
 def pre_bash(data):
-    cmd = (data.get("tool_input") or {}).get("command", "")
+    cmd = (data.get("tool_input") or {}).get("command", "").replace("\\", "/")
     for pat, why in DENY:
         if re.search(pat, cmd, re.IGNORECASE):
             return deny(f"Causeway guard: blocked {why}. Ask the user to run it themselves if it is really intended.")
@@ -91,9 +110,12 @@ def pre_bash(data):
 
 
 def pre_edit(data):
-    r = rel((data.get("tool_input") or {}).get("file_path", ""))
-    if r and any(r == p.rstrip("/") or r.startswith(p) for p in PROTECTED_EDIT):
-        return deny(f"Causeway guard: {r} is pinned evidence / append-only log. Register new evidence as a new file + EV- record instead.")
+    ti = data.get("tool_input") or {}
+    r = rel(ti.get("file_path") or ti.get("notebook_path") or "")
+    r = r and r.lower()  # rel() is normcased (lower-case on Windows)
+    if r and any(r == p.lower().rstrip("/") or r.startswith(p.lower()) for p in PROTECTED_EDIT):
+        return deny(f"Causeway guard: {r} is pinned evidence, the append-only version log, or a file fw.py generates. "
+                    "Use fw.py (sync/state/task); register new evidence as a new file + EV- record.")
     return 0
 
 
@@ -131,12 +153,16 @@ def pre_compact(data):
 def stop(data):
     if data.get("stop_hook_active"):
         return 0  # already blocked once this turn; never loop
-    code, out = fw("check", "--quiet")
     rep_path = ROOT / "state" / "reports" / "latest_check.json"
-    rep = json.loads(rep_path.read_text(encoding="utf-8")) if rep_path.exists() else {"errors": ["no report"], "warnings": []}
+    rep_path.unlink(missing_ok=True)  # never judge by a report from an earlier run
+    code, out = fw("check", "--quiet")
+    if rep_path.exists():
+        rep = json.loads(rep_path.read_text(encoding="utf-8"))
+    else:  # check crashed before writing its report
+        rep = {"errors": [f"fw.py check exited {code} without a report:\n{out[-2000:]}"], "warnings": []}
     unsynced = [w for w in rep["warnings"] if "run fw.py sync" in w]
-    if rep["errors"] or unsynced:
-        msg = "\n".join((rep["errors"] + unsynced)[:20])
+    if rep["errors"] or unsynced or code not in (0, 1):
+        msg = "\n".join((rep["errors"] + unsynced)[:20]) or out[-2000:]
         print(f"Causeway framework is not consistent; fix or run `python framework/tools/fw.py sync`, "
               f"or tell the user why it is left as is:\n{msg}", file=sys.stderr)
         return 2

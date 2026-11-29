@@ -33,7 +33,7 @@ Design choices (recorded as DEC-001..004): JSON + JSON Schema + NetworkX (both a
 
 ## 2. Created and modified files
 
-Repository was empty (FACT-007). Everything is new; nothing was overwritten. `git init` was run; **nothing committed**.
+Repository was empty (FACT-007). Everything is new; nothing was overwritten. `git init` was run. (Update 2026-11-29: committed as 16e4cbb; see docs/AUDIT_2026-11-29.md.)
 
 | Area | Files |
 |---|---|
@@ -51,12 +51,12 @@ Global `~/.claude` configuration was read, not modified. Project hooks run in ad
 - **Provenance**: every claim/fact points at an EV- record and a page/section locator; EV- records pin the file by sha256 and `check` fails if the file changes.
 - **Stable ids**: prefix-per-kind (`EV-001`, `CLM-004`, …), never reused; meaning changes via a new item with `supersedes`.
 - **No silent promotion**: errors when a fact's provenance is a claim/assumption/hypothesis/proposal, when a fact refs a speculative item, when an assumption is `validated` or a hypothesis `supported/refuted` without a VER-/FACT- reference, or a proposal `accepted` without a DEC-.
-- **Contradiction detection**: explicit CTR- records (open ones surface as warnings) plus automatic detection — items sharing a `subject` with different `value` and no covering CTR- are errors (if a fact is involved) or warnings.
+- **Contradiction detection**: explicit CTR- records (open ones surface as warnings) plus automatic detection — facts, claims and decisions sharing a `subject` with different `value` and no covering CTR- are errors (if a fact is involved) or warnings.
 - **Traceability**: graph nodes carry `evidence` ids; `fw.py show <ID>` prints a node's edges and supporting items, or which nodes/items cite an evidence record.
 - **Versioning / sync**: each artifact has a `version`; `fw.py sync` bumps versions of changed artifacts (content hash excludes the version field), appends to `version_log.jsonl`, regenerates `context/INDEX.md`, refreshes state.
 - **Selective retrieval**: `fw.py query --kind/--type/--status/--text`, `fw.py show`, and the generated `context/INDEX.md`.
 
-Seeded content: 2 evidence, 10 facts, 12 claims, 6 assumptions (ASM-006 validated, rest open), 3 hypotheses, 5 proposals, 4 decisions, 5 verified outcomes, 2 resolved contradictions (deadline 22 vs 13 Nov; agent naming "records" vs "CRM-Updater"). The schedule (prototype by 2 Dec, finale 9 Dec) is tracked only as claim CLM-001 because it comes from the report, not the abstract.
+Seeded content: 2 evidence, 10 facts, 12 claims, 6 assumptions (ASM-006 validated, rest open), 3 hypotheses, 5 proposals, 4 decisions, 5 verified outcomes, 2 resolved contradictions (counts at initialisation; the 2026-11-29 audit added more, see `fw.py query`) (deadline 22 vs 13 Nov; agent naming "records" vs "CRM-Updater"). The schedule (prototype by 2 Dec, finale 9 Dec) is tracked only as claim CLM-001 because it comes from the report, not the abstract.
 
 ## 4. Graph engineering design
 
@@ -119,7 +119,7 @@ Each SKILL.md lists inputs, procedure, outputs, validation conditions and failur
 Safety review:
 - Hook script only reads stdin, runs `fw.py` and `py_compile`; no network, no deletes, no shell interpolation of tool input (regex only).
 - Any internal hook failure exits 0 with a warning so a bug cannot wedge the session (trade-off: a crashed guard fails open; the permission deny list still applies to evidence edits).
-- Permissions: allow only `python framework/tools/fw.py:*` and `python -m pytest:*`; deny edits to evidence and the version log, deny reading `.env`. No broad shell allows.
+- Permissions (tightened 2026-11-29): allow only read-only `fw.py` subcommands (check, status, show, query, impact, reconcile, resume) and `python -m pytest:*`; `task`, `sync`, `state`, `checkpoint`, `restore` prompt. Deny edits to evidence, the version log and fw.py-generated files; deny reading `.env`. Accepted risk: `pytest` is allowed and agents with Write can add tests, so test code runs unprompted.
 - The command guard is pattern-based. It is conservative (it also matched those strings inside a `python -c` literal during testing) and not a sandbox: obfuscated commands can evade it. Claude Code's own permission prompts remain the main control.
 
 ## 8. Validation results
@@ -128,7 +128,7 @@ All results below were observed in this session; each is also a VER- record.
 
 | Check | Command | Result |
 |---|---|---|
-| Framework tests (VER-001) | `python -m pytest -q tests/test_framework.py` | 47 passed (final run; closing TASK-000 first exposed a test-fixture gap, 2 failures, fixed) |
+| Framework tests (VER-001) | `python -m pytest -q tests/test_framework.py` | 47 passed at initialisation (closing TASK-000 first exposed a test-fixture gap, 2 failures, fixed); 80 passed after the 2026-11-29 audit |
 | Tests catch faults (VER-002) | 3 mutants on a scratch copy (one-off, not reproducible from repo) | each mutant failed ≥1 test |
 | Hooks live in Claude Code (VER-003) | session Bash `rm -rf` + bad graph edit | denied; post-edit block with exact error |
 | Config parses (VER-004) | `pytest -k claude_config` | 1 passed |
@@ -156,25 +156,24 @@ Acceptance criteria:
 | Criterion | Status | Evidence |
 |---|---|---|
 | Claude Code configuration valid | met | VER-004, VER-003 |
-| Agent definitions usable | partly | definitions parse (VER-004); this session cannot load agents created after it started, so registration is unconfirmed until a new session |
-| Skills discoverable | partly | correct layout + frontmatter (VER-004); same new-session caveat |
+| Agent definitions usable | met (2026-11-29) | definitions parse (VER-004); all 7 listed as agent types in a later session and `independent-auditor` ran the audit (VER-007) |
+| Skills discoverable | met (2026-11-29) | all 6 listed in a later session; `project-audit` loaded via the Skill tool (VER-007) |
 | Context structure established | met | registry + schema, `fw.py check` 0 errors |
 | Graph schemas validated | met | VER-001 |
 | Graph validation scripts execute | met | VER-001, check/reconcile above |
-| Execution state persisted and recovered | met | `test_state_persists_and_resume_detects_drift`, `fw.py resume` |
+| Execution state persisted and recovered | met after fixes (2026-11-29) | at initialisation only drift *detection* existed and a fresh clone always reported drift; now tracked state is deterministic, `fw.py restore` rebuilds it from a checkpoint (VER-007) |
 | Hooks reviewed and tested | met | section 7, VER-001 (all 6 handlers), VER-003 (live) |
 | Existing functionality intact | met | repo was empty; global config untouched |
 | Claims have evidence | met, with gap noted | VER-001..005; auditor could not check report-page locators (see limitations) |
 
 ## 9. Known limitations
 
-- Project agents and skills created mid-session are not loaded until a new Claude Code session; their runtime registration is unverified.
-- SessionStart, PreCompact and Stop were tested by invoking the hook script directly (tests), not by a real compaction/restart.
+- Project agents and skills created mid-session are not loaded until a new Claude Code session (confirmed loaded in a later session, 2026-11-29).
+- SessionStart, PreCompact and Stop were tested by invoking the hook script directly. Later observed live: SessionStart output at session start, a real PreCompact checkpoint (20261127T234125-precompact.json).
 - Bash guard is regex-based (bypassable by obfuscation; can false-positive on quoted strings). Hook failures fail open.
 - Reconcile only knows files that nodes list in `paths`; it can't tell whether code really implements a requirement.
 - Impact analysis is a conservative over-approximation; foundational nodes (e.g. COMP-provenance-log) reach most of the graph.
 - Prior-art facts from the report (CLM-004..006) are unverified (ASM-004).
-- No git commit exists, so `git_ref` in state is null until the first commit.
 - The 18-page report is image-only; it was read by rendering pages to PNG and transcribed into claims by hand. The auditor checked every abstract-derived fact and requirement, but could not render the report, so locators for FACT-009, CLM-001..012 and PROP-001..005 are unaudited.
 - The audit was run by a general-purpose agent following the auditor definition, because this session cannot load agents created after it started.
 
@@ -184,7 +183,7 @@ Acceptance criteria:
 2. **Decide TASK-101**: implementation language (ASM-001: Python assumed) and the off-the-shelf agent framework (ASM-002). Phase 1 is blocked on it.
    When a task adds new files under src/, tests/, framework/ or .claude/, put them in a node's `paths`, or `fw.py reconcile` will report them as unmapped.
 3. Install the MCP Python SDK when TASK-101 confirms Python (`DEP-mcp-sdk` is `proposed`).
-4. Make the first commit when ready (nothing committed yet).
+4. ~~Make the first commit~~ done (16e4cbb, 53e4917).
 5. Schedule: the report gives 25 Nov–2 Dec for prototyping (CLM-001); as of 27 Nov no implementation exists. Consider the report's fallback MVP (CLM-010) if time is short.
 6. Teammates: the report names roles (CLM-011); each teammate needs Python + `pip install -r framework/requirements.txt`.
 

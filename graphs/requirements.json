@@ -1,6 +1,6 @@
 {
   "graph": "requirements",
-  "version": 2,
+  "version": 3,
   "description": "Goals, requirements and constraints. Scope comes from the abstract (DEC-004); report-only ideas live in the context registry as proposals.",
   "nodes": [
     {
@@ -36,7 +36,8 @@
       "label": "Irreversible actions never execute on tainted inputs",
       "status": "accepted",
       "evidence": [
-        "FACT-005"
+        "FACT-005",
+        "FACT-015"
       ]
     },
     {
@@ -45,7 +46,8 @@
       "label": "Show results with measured numbers against baselines, misses reported plainly",
       "status": "accepted",
       "evidence": [
-        "FACT-006"
+        "FACT-006",
+        "FACT-015"
       ]
     },
     {
@@ -73,8 +75,7 @@
       "label": "Hash-chained provenance log: agent, read set, write set, pre-image per event",
       "status": "accepted",
       "evidence": [
-        "FACT-001",
-        "CLM-008"
+        "FACT-012"
       ]
     },
     {
@@ -110,8 +111,7 @@
       "label": "Causal graph with forward closure from the first bad write",
       "status": "accepted",
       "evidence": [
-        "FACT-001",
-        "CLM-012"
+        "FACT-013"
       ]
     },
     {
@@ -120,7 +120,7 @@
       "label": "Undo planner: mark restore / re-run / keep, show dry run before applying; leave work off the path alone",
       "status": "accepted",
       "evidence": [
-        "FACT-001"
+        "FACT-013"
       ]
     },
     {
@@ -138,7 +138,7 @@
       "label": "Containment: revoke the faulty agent's access so it cannot act again",
       "status": "accepted",
       "evidence": [
-        "FACT-001"
+        "FACT-014"
       ]
     },
     {
@@ -147,7 +147,7 @@
       "label": "Signed incident record verifiable offline",
       "status": "accepted",
       "evidence": [
-        "FACT-001"
+        "FACT-014"
       ]
     },
     {

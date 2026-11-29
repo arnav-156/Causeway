@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 8,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -277,7 +277,7 @@
       "created": "2026-11-27",
       "statement": "Implementation language is Python (report recommends MCP Python SDK; not yet confirmed by the team).",
       "refs": [
-        "CLM-008"
+        "CLM-013"
       ]
     },
     {
@@ -451,7 +451,8 @@
       "verification": {
         "command": "python -m pytest -q tests/test_framework.py",
         "result": "47 passed in 18.76s (final run after closing TASK-000; that run first showed 2 failures because the test fixture did not copy CLAUDE.md/.gitignore/tests, which TASK-000 now owns; fixture fixed). Earlier runs: 44 passed, then 47 passed.",
-        "date": "2026-11-27"
+        "date": "2026-11-27",
+        "passed": true
       }
     },
     {
@@ -465,7 +466,8 @@
       "verification": {
         "command": "mutate scratch copy of fw.py / fw_hook.py; python -m pytest -q tests/test_framework.py",
         "result": "validator mutants: 2 failed, 42 passed (test_cycle_in_acyclic_relation, test_assumption_cannot_be_fact_provenance); hook mutant: 1 failed (test_pre_bash_guard[git reset --hard HEAD~1-deny])",
-        "date": "2026-11-27"
+        "date": "2026-11-27",
+        "passed": true
       }
     },
     {
@@ -480,7 +482,8 @@
       "verification": {
         "command": "live session: Bash 'rm -rf <scratch>' and Edit graphs/dependency.json adding edge to DEP-LIVE-HOOK-TEST",
         "result": "'Causeway guard: blocked recursive force delete' and 'fw.py check failed after editing graphs/dependency.json: ERROR edge DEP-mcp-sdk -requires-> DEP-LIVE-HOOK-TEST: target does not exist'",
-        "date": "2026-11-27"
+        "date": "2026-11-27",
+        "passed": true
       }
     },
     {
@@ -494,7 +497,8 @@
       "verification": {
         "command": "python -m pytest -q tests/test_framework.py -k claude_config",
         "result": "1 passed, 46 deselected in 1.10s",
-        "date": "2026-11-27"
+        "date": "2026-11-27",
+        "passed": true
       }
     },
     {
@@ -508,7 +512,8 @@
       "verification": {
         "command": "independent audit + fixes; python -m pytest -q tests/test_framework.py; python framework/tools/fw.py check; python framework/tools/fw.py reconcile",
         "result": "audit pass_with_findings (9 findings, all fixed); 47 passed; check and reconcile results recorded at sync time",
-        "date": "2026-11-27"
+        "date": "2026-11-27",
+        "passed": true
       }
     },
     {
@@ -546,8 +551,666 @@
       "verification": {
         "command": "python -m pytest -q  (and -k resume_accepts)",
         "result": "48 passed in 36.40s; 1 passed, 47 deselected in 5.14s",
-        "date": "2026-11-29"
+        "date": "2026-11-29",
+        "passed": true
       }
+    },
+    {
+      "id": "CLM-013",
+      "kind": "claim",
+      "created": "2026-11-29",
+      "statement": "Interception points: an MCP proxy in front of every tool server (the MCP Python SDK can act as client and server), a message bus all inter-agent messages must cross, and a state API returning pre-images from a versioned SQLite/Postgres table.",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p15 section 13 Interception points"
+      }
+    },
+    {
+      "id": "CLM-014",
+      "kind": "claim",
+      "created": "2026-11-29",
+      "supersedes": "FACT-009",
+      "statement": "The report's network diagram names the second agent 'CRM-Updater' (the abstract calls it 'records').",
+      "provenance": {
+        "source": "EV-002",
+        "locator": "p12 section 10.1 diagram"
+      }
+    },
+    {
+      "id": "CTR-003",
+      "kind": "contradiction",
+      "status": "resolved",
+      "created": "2026-11-29",
+      "supersedes": "CTR-002",
+      "statement": "Second agent named 'records' (abstract, FACT-003) vs 'CRM-Updater' (report, CLM-014).",
+      "between": [
+        "FACT-003",
+        "CLM-014"
+      ],
+      "resolution": "Same role; use the abstract's name 'records' (EV-001 is authoritative, DEC-004)."
+    },
+    {
+      "id": "FACT-011",
+      "kind": "fact",
+      "created": "2026-11-29",
+      "supersedes": "FACT-008",
+      "statement": "Dev environment observed 2026-11-29: Windows 11 (10.0.26300), Python 3.13.5, networkx 3.6.1, jsonschema 4.26.0, pytest 8.4.2, cryptography 42.0.5, PyYAML 6.0.3, pypdf 6.2.0, sqlite 3.49.1; MCP Python SDK ('mcp') not installed; git 2.50.1; Claude Code 2.1.175.",
+      "provenance": {
+        "observed": {
+          "command": "python -c \"import importlib.metadata as md, importlib.util, platform, sqlite3; pk=[]; [pk.append(f'{n} {md.version(n)}') for n in ('networkx','jsonschema','pytest','cryptography','PyYAML','pypdf')]; print(platform.platform(), platform.python_version(), '|', ', '.join(pk), '| sqlite', sqlite3.sqlite_version, '| mcp', 'installed' if importlib.util.find_spec('mcp') else 'not installed')\"; git --version; claude --version",
+          "date": "2026-11-29",
+          "output": "Windows-11-10.0.26300-SP0 3.13.5 | networkx 3.6.1, jsonschema 4.26.0, pytest 8.4.2, cryptography 42.0.5, PyYAML 6.0.3, pypdf 6.2.0 | sqlite 3.49.1 | mcp not installed / git version 2.50.1.windows.1 / 2.1.175 (Claude Code)"
+        }
+      }
+    },
+    {
+      "id": "FACT-012",
+      "kind": "fact",
+      "created": "2026-11-29",
+      "statement": "Every tool call and every inter-agent message passes through Causeway over MCP and a shared message bus; for each event it stores the agent, what it read, what it wrote and the value before the write, in a hash-chained log. The agents are not modified.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p1-2 Proposed Solution item 1"
+      }
+    },
+    {
+      "id": "FACT-013",
+      "kind": "fact",
+      "created": "2026-11-29",
+      "statement": "When a detector fires, Causeway walks forward from the first bad write through everything that read it; each affected step is marked restore, re-run or keep, the plan is shown as a dry run before anything is applied, and work outside that path is left alone.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Proposed Solution item 3"
+      }
+    },
+    {
+      "id": "FACT-014",
+      "kind": "fact",
+      "created": "2026-11-29",
+      "statement": "The faulty agent's access is revoked so it cannot act again; every incident produces a signed record that anyone can check offline.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2 Proposed Solution item 5"
+      }
+    },
+    {
+      "id": "FACT-015",
+      "kind": "fact",
+      "created": "2026-11-29",
+      "statement": "Expected outcomes: no tainted payment ever released and clean held payments released without anyone stepping in; less honest work lost than a full restore and less damage left than culprit-only revert, with numbers and missed cases reported.",
+      "provenance": {
+        "source": "EV-001",
+        "locator": "p2-3 Expected Outcomes bullets 2-3"
+      }
+    },
+    {
+      "id": "VER-007",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "supersedes": "VER-006",
+      "refs": [
+        "TASK-000"
+      ],
+      "statement": "Audit fixes verified. Tracked execution state is deterministic (volatile fields moved to git-ignored state/reports/), so a fresh clone resumes SAFE and fw.py check no longer modifies tracked files; corrupt/missing state is reported and fw.py restore rebuilds it from a checkpoint; Stop hook no longer reuses an old passing report; command guard closes the audited gaps; read-only fw.py subcommands only are auto-allowed; checker enforces authoritative-source facts/requirements (DEC-004), passed+referencing VER for done tasks, no duplicate edges, no version regression. The 34 new or extended tests all fail against the pre-fix commit 53e4917.",
+      "verification": {
+        "command": "python -m pytest -q; same test file run in a fresh clone of 53e4917; snapshot of fixed tree committed to a temp repo, cloned, then fw.py resume/check/reconcile/status and git status --porcelain and pytest there; live: Bash 'git -C . push --force origin x' and 'del /f /s /q x'",
+        "result": "80 passed in 28.19s; pre-fix clone: 34 failed, 46 passed; fixed clone: resume SAFE, check 0 errors 0 warnings, reconcile 0/0/0 unmapped, tracked changes after commands: [], 80 passed in 35.70s; live guard: 'blocked force push', 'blocked recursive del'",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-008",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-000"
+      ],
+      "statement": "Second initialisation audit (independent-auditor agent, read-only, loaded as a project agent type; project-audit skill loaded via the Skill tool). Verdict pass_with_findings: 0 blocker, 5 major, 19 minor. All 5 major and 17 minor fixed (VER-007); m5 partly (FACT-008 superseded by FACT-011, VER-005 result text left as recorded) and m16 accepted as a documented risk. The auditor also checked every report-page locator (FACT/CLM/PROP) against the rendered PDF pages: all correct.",
+      "verification": {
+        "command": "Skill(project-audit); Agent(independent-auditor) with machine evidence: python -m pytest -q; fw.py check; fw.py reconcile; fw.py status; fw.py resume; fresh git clone + same commands; guard battery script feeding 31 command strings to fw_hook.py pre-bash",
+        "result": "before fixes: 48 passed; check 0/0; reconcile 0/0/0; resume SAFE locally but 'DRIFT git HEAD moved' in a fresh clone; check rewrote tracked state; 11 risky commands allowed by the guard. Auditor verdict pass_with_findings (5 major, 19 minor). After fixes see VER-007.",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "ASM-007",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-008"
+      ],
+      "statement": "The regex command guard is a safety net, not a security boundary: obfuscated or indirect commands (scripts, variables, encoded strings) can bypass it. Claude Code's own permission prompts are assumed to be the primary control; this holds only while no bypass/auto-approve permission mode is used for risky work."
+    },
+    {
+      "id": "EV-003",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): PyPI page and release history of the official MCP Python SDK.",
+      "url": "https://pypi.org/project/mcp/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-015",
+      "kind": "claim",
+      "statement": "MCP Python SDK 'mcp' latest is 2.3.0 (released 2026-10-02; 1.x line still released, 1.30.0 on 2026-09-07); MIT; Requires-Python >=3.10 with 3.13 classifier; README: builds MCP servers and clients over stdio, Streamable HTTP and SSE. Independently reported by research-analyst and system-architect.",
+      "provenance": {
+        "source": "EV-003",
+        "locator": "page as read 2026-11-29"
+      },
+      "subject": "mcp-python-sdk.latest_version",
+      "value": "2.3.0",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-004",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Official MCP SDK list.",
+      "url": "https://modelcontextprotocol.io/docs/sdk.md",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-016",
+      "kind": "claim",
+      "statement": "Official MCP SDK list marks TypeScript, Python, C#, Go, Rust and Ruby as Tier 1.",
+      "provenance": {
+        "source": "EV-004",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-005",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): PyPI page and release history of Pydantic AI.",
+      "url": "https://pypi.org/project/pydantic-ai/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-017",
+      "kind": "claim",
+      "statement": "Pydantic AI latest 2.77.0 (released 2026-11-28), MIT, Requires-Python >=3.11, 3.13 classifier. Independently reported by research-analyst and system-architect.",
+      "provenance": {
+        "source": "EV-005",
+        "locator": "page as read 2026-11-29"
+      },
+      "subject": "pydantic-ai.latest_version",
+      "value": "2.77.0",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-006",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Pydantic AI testing guide.",
+      "url": "https://pydantic.dev/docs/ai/guides/testing/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-018",
+      "kind": "claim",
+      "statement": "Pydantic AI TestModel and FunctionModel make no LLM calls; FunctionModel returns scripted responses incl. tool calls; ALLOW_MODEL_REQUESTS=False blocks real model requests; a non-streamed function only serves non-streamed runs.",
+      "provenance": {
+        "source": "EV-006",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-007",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Pydantic AI MCP client docs.",
+      "url": "https://pydantic.dev/docs/ai/mcp/client/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-019",
+      "kind": "claim",
+      "statement": "Pydantic AI attaches MCP servers with MCPToolset(url) (Streamable HTTP; SSE if path ends /sse) or MCPToolset(StdioTransport(command,args)); per the system-architect it also accepts headers/auth (bearer token).",
+      "provenance": {
+        "source": "EV-007",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-008",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Pydantic AI multi-agent guide.",
+      "url": "https://pydantic.dev/docs/ai/guides/multi-agent-applications/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-020",
+      "kind": "claim",
+      "statement": "Pydantic AI multi-agent patterns (delegation via tools, programmatic hand-off, graphs) run in-process; no external message transport is described.",
+      "provenance": {
+        "source": "EV-008",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-009",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): OpenAI Agents SDK MCP docs.",
+      "url": "https://openai.github.io/openai-agents-python/mcp/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-021",
+      "kind": "claim",
+      "statement": "OpenAI Agents SDK (0.26.0, 2026-11-24) attaches MCP servers via MCPServerStdio, MCPServerStreamableHttp(url) and MCPServerSse; HostedMCPTool is executed by OpenAI's Responses API against a public server_url (would bypass a local proxy).",
+      "provenance": {
+        "source": "EV-009",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-010",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Google ADK A2A docs.",
+      "url": "https://adk.dev/a2a/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-022",
+      "kind": "claim",
+      "statement": "Google ADK (2.15.1) can expose agents via A2A and consume remote A2A agents in Python; A2A is marked experimental only for Go, Java and Kotlin.",
+      "provenance": {
+        "source": "EV-010",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-011",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): CrewAI A2A delegation docs.",
+      "url": "https://docs.crewai.com/en/learn/a2a-agent-delegation",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-023",
+      "kind": "claim",
+      "statement": "CrewAI (1.15.45) supports A2A in both directions (A2AClientConfig, A2AServerConfig) via crewai[a2a].",
+      "provenance": {
+        "source": "EV-011",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-012",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Microsoft AutoGen repository README.",
+      "url": "https://github.com/microsoft/autogen",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-024",
+      "kind": "claim",
+      "statement": "Microsoft AutoGen is archived: no bug or security fixes; new users are directed to Microsoft Agent Framework; last autogen-agentchat release 0.7.5 on 2025-09-30.",
+      "provenance": {
+        "source": "EV-012",
+        "locator": "page as read 2026-11-29"
+      },
+      "subject": "autogen.maintenance_status",
+      "value": "archived",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-013",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): FastMCP proxy docs.",
+      "url": "https://gofastmcp.com/servers/proxy",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-025",
+      "kind": "claim",
+      "statement": "FastMCP provides create_proxy()/FastMCPProxy to serve one or more backend MCP servers through a single server (reported by the system-architect).",
+      "provenance": {
+        "source": "EV-013",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-014",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): FastMCP middleware docs.",
+      "url": "https://gofastmcp.com/servers/middleware",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-026",
+      "kind": "claim",
+      "statement": "FastMCP middleware has an on_call_tool hook that can block (raise ToolError) or replace results, and get_http_headers() exposes caller headers; the docs do not explicitly say middleware fires for tools served through a proxy (reported by the system-architect).",
+      "provenance": {
+        "source": "EV-014",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-015",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): A2A protocol specification.",
+      "url": "https://a2a-protocol.org/latest/specification/",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-027",
+      "kind": "claim",
+      "statement": "A2A specification latest is 1.0.0 with JSON-RPC, gRPC and HTTP+JSON bindings; the project is hosted by the Linux Foundation (press release 2026-04-09); official Python SDK a2a-sdk 1.3.1.",
+      "provenance": {
+        "source": "EV-015",
+        "locator": "page as read 2026-11-29"
+      },
+      "subject": "a2a-spec.latest_version",
+      "value": "1.0.0",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "EV-016",
+      "kind": "evidence",
+      "statement": "Web page (read, not pinned): Claude Agent SDK overview.",
+      "url": "https://code.claude.com/docs/en/agent-sdk/overview",
+      "retrieved": "2026-11-29",
+      "tags": [
+        "web",
+        "secondary"
+      ],
+      "created": "2026-11-29"
+    },
+    {
+      "id": "CLM-028",
+      "kind": "claim",
+      "statement": "Claude Agent SDK ships built-in tools (file read/write/edit, shell commands, web search) besides MCP servers and is used under Anthropic's Commercial Terms with an API key.",
+      "provenance": {
+        "source": "EV-016",
+        "locator": "page as read 2026-11-29"
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "HYP-004",
+      "kind": "hypothesis",
+      "status": "open",
+      "refs": [
+        "CLM-018",
+        "CLM-019",
+        "TASK-108"
+      ],
+      "statement": "A Pydantic AI agent driven by a scripted FunctionModel can call MCP tools through the Causeway proxy end to end with no provider API key and no outbound model request. Test: TASK-108 spike on Windows with ALLOW_MODEL_REQUESTS=False.",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "HYP-005",
+      "kind": "hypothesis",
+      "status": "open",
+      "refs": [
+        "CLM-025",
+        "CLM-026",
+        "TASK-108"
+      ],
+      "statement": "An MCP proxy in Python (FastMCP create_proxy + on_call_tool middleware, or a hand-written pass-through on the mcp SDK) sees and can block every tool call and attributes it to the agent identified by its per-agent endpoint or token configuration. Test: TASK-108 spike log shows the configured agent id on each proxied call.",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "HYP-006",
+      "kind": "hypothesis",
+      "status": "open",
+      "refs": [
+        "TASK-108"
+      ],
+      "statement": "send_message/read_inbox calls to a mailbox MCP server behind the proxy appear in the proxy log as write/read events on mailbox keys, so every inter-agent message is captured. Test: TASK-108 spike round trip; later a drill asserts every state change has a proxy event.",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "HYP-007",
+      "kind": "hypothesis",
+      "status": "open",
+      "refs": [
+        "CLM-020",
+        "CLM-021"
+      ],
+      "statement": "In their default multi-agent modes (handoffs, agents-as-tools, shared graph state) the candidate frameworks pass inter-agent messages in-process, so no external bus sees them without in-agent hooks. Test: two-agent handoff per framework behind a logging proxy captures zero messages.",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "ASM-008",
+      "kind": "assumption",
+      "status": "open",
+      "refs": [
+        "ASM-005",
+        "FACT-012"
+      ],
+      "statement": "Mentors and judges accept a mailbox MCP server behind the Causeway proxy as the abstract's 'shared message bus'. To confirm with mentors (mentoring 3-7 Dec is a claim, CLM-003).",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "ASM-009",
+      "kind": "assumption",
+      "status": "open",
+      "refs": [
+        "CLM-003"
+      ],
+      "statement": "A live LLM provider (and budget) will be available for live mode, the demo and the finale; which provider is not decided. Until the user approves one, only scripted models are used (no paid service).",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "PROP-006",
+      "kind": "proposal",
+      "status": "open",
+      "refs": [
+        "CLM-022",
+        "CLM-023",
+        "CLM-027",
+        "PROP-004"
+      ],
+      "statement": "After the core works, add an A2A (JSON-RPC over HTTP) adapter on the bus interface and run a second network on Google ADK or CrewAI as separate A2A processes, to show Causeway on a standard inter-agent protocol.",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "PROP-007",
+      "kind": "proposal",
+      "status": "open",
+      "refs": [
+        "CLM-018"
+      ],
+      "statement": "Drill mode uses seeded single-runner scheduling and per-agent scripted FunctionModel policies, including a 'gullible' policy that obeys instructions found in documents; the scripted nature is disclosed with the results, and at least one live-model run is shown if a provider is approved (ASM-009).",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "PROP-008",
+      "kind": "proposal",
+      "status": "open",
+      "refs": [
+        "PROP-004",
+        "CLM-021"
+      ],
+      "statement": "Realise PROP-004 by rebuilding the four agents on OpenAI Agents SDK pointed at the same proxy endpoints (MCPServerStreamableHttp), never HostedMCPTool; report only if time allows (extra beyond EV-001, DEC-004).",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "DEC-005",
+      "kind": "decision",
+      "status": "active",
+      "supersedes": "ASM-001",
+      "refs": [
+        "FACT-011",
+        "CLM-013",
+        "CLM-015",
+        "CLM-016",
+        "TASK-101"
+      ],
+      "statement": "Implementation language is Python 3.13; the gateway builds on the official MCP Python SDK 'mcp' 2.x; each component (gateway, reference network, optional second network) gets its own virtualenv with exact pinned versions.",
+      "rationale": "Decided by the orchestrating session under the user's 2026-11-29 instruction to resolve TASK-101 (ADR-001, docs/adr/ADR-001-language-framework-bus.md); the team may supersede it with a new DEC. Tier-1 official SDK is client+server and supports 3.13 (CLM-015/016); existing toolchain and graph/crypto stack are Python (FACT-011); all candidate frameworks are Python; TypeScript/Go add a toolchain or rewrite cost in a ~3-day window (CLM-001, claim). ASM-001 over-stated the report: it only says the SDK can act as client and server (CLM-013).",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "DEC-006",
+      "kind": "decision",
+      "status": "active",
+      "supersedes": "ASM-002",
+      "refs": [
+        "CLM-017",
+        "CLM-018",
+        "CLM-019",
+        "CLM-021",
+        "CLM-024",
+        "CLM-028",
+        "TASK-101"
+      ],
+      "statement": "The reference network uses Pydantic AI. Agents get only MCP tools pointed at the Causeway proxy (no framework built-in tools, no provider-hosted MCP). Drills use scripted FunctionModel policies (no API key); a real LLM is an optional, configuration-switched live mode.",
+      "rationale": "Decided by the orchestrating session under the user's 2026-11-29 instruction to resolve TASK-101 (ADR-001, docs/adr/ADR-001-language-framework-bus.md); the team may supersede it with a new DEC. Only Pydantic AI and LangChain document a scripted no-LLM model; Pydantic AI's is first-class (CLM-018) and MCP is configured by URL (CLM-019). Excluded: AutoGen archived (CLM-024); Claude Agent SDK built-in tools bypass the proxy and need a paid key (CLM-028); smolagents CodeAgent executes code locally; no-framework violates REQ-012. OpenAI Agents SDK kept as second framework (PROP-008).",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "DEC-007",
+      "kind": "decision",
+      "status": "active",
+      "refs": [
+        "FACT-012",
+        "CLM-013",
+        "CLM-020",
+        "CLM-022",
+        "CLM-023",
+        "HYP-007",
+        "TASK-101"
+      ],
+      "statement": "Inter-agent messages are send_message/read_inbox calls to a mailbox MCP server behind the same Causeway proxy, so messages and tool calls share one interception, identity, logging and taint path. Agent identity and lease come from per-agent connection configuration (endpoint path or bearer token), never from tool arguments; revocation invalidates it. The proxy implementation (FastMCP proxy+middleware vs hand-written on mcp) is settled by the TASK-108 spike.",
+      "rationale": "Decided by the orchestrating session under the user's 2026-11-29 instruction to resolve TASK-101 (ADR-001, docs/adr/ADR-001-language-framework-bus.md); the team may supersede it with a new DEC. Abstract requires every message to pass through Causeway over MCP and a shared message bus (FACT-012). Frameworks pass messages in-process by default (HYP-007), so a bus needs either A2A processes (CLM-022/023: more build, harder seeded replay, card-URL rewriting) or messages as tool calls. Mailbox-over-MCP gives one path and deterministic replay within the schedule; A2A kept as PROP-006. Interpretation risk recorded as ASM-008.",
+      "created": "2026-11-29"
+    },
+    {
+      "id": "VER-009",
+      "kind": "verified_outcome",
+      "supersedes": "VER-007",
+      "refs": [
+        "TASK-000"
+      ],
+      "statement": "Corrects VER-007's test claim: of the 33 new tests (1 replaced) and 3 extended ones, 34 fail against pre-fix commit 53e4917 (31 new + 3 extended); the 2 remaining new tests are must-allow guard cases the old guard also allowed, as intended. Everything else in VER-007 stands.",
+      "verification": {
+        "command": "pytest --collect-only on old and new test files, compared with comm; new test file run in a fresh clone of 53e4917",
+        "result": "old=48 new=80 added=33 removed=1; guard cases added 25; pre-fix run: 34 failed, 46 passed (the 2 added passing: git restore --staged ., git commit -m 'push docs')",
+        "date": "2026-11-29",
+        "passed": true
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "VER-010",
+      "kind": "verified_outcome",
+      "refs": [
+        "TASK-000"
+      ],
+      "statement": "Controlled handoff tests of the six untested project agents (research-analyst, system-architect, context-engineer, graph-engineer, implementation-engineer, test-engineer). Read-only agents ran on the real repo; writers each ran in a separate git sandbox copy (no shared files). Every agent returned its handoff JSON; injected bad inputs were rejected by context-engineer (5 of 7 inputs: URL-only claims, URL 'fact' downgraded to HYP, invalid ASM validation, non-credible source) and graph-engineer (disallowed type pair, requires-cycle, out-of-boundary registry edit); implementation-engineer refused TASK-104 (blockers pending) and implemented only the sandbox toy task. Deviations: graph-engineer used ls/cat via Bash once (read-only, self-reported); test-engineer edited a mutant copy of fw.py in a scratch folder outside its sandbox for mutation testing (self-reported). Real handoffs writing to the shared registry/graphs were not exercised (sandboxes only).",
+      "verification": {
+        "command": "Agent runs (6) + per-sandbox: git status --porcelain --untracked-files=all; python framework/tools/fw.py check; fw.py reconcile; python -m pytest -q; real repo: find -newer baseline manifest",
+        "result": "impl sandbox: only src/sandbox_toy/slug.py, tests/test_slug.py added; 10 passed, 90 passed; check 0/0, reconcile 0/0/0. test sandbox: only tests/test_state_cli.py; 5 passed; mutant (restore name filter disabled): 2 failed, 3 passed. graph sandbox: 3 graph files changed, check 0/0, reconcile 0/0/0. ctx sandbox: registry+sync outputs only, check 0/0, HYP-004/005 added. Real repo: only orchestrator-edited files newer than baseline.",
+        "date": "2026-11-29",
+        "passed": true
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "VER-011",
+      "kind": "verified_outcome",
+      "refs": [
+        "TASK-101"
+      ],
+      "statement": "TASK-101 decision process verified: requirements and constraints retrieved from the graphs, ecosystem evidence gathered by two independent agent runs (research-analyst, system-architect) whose overlapping facts agree (mcp 2.3.0, pydantic-ai 2.77.0), alternatives scored on 10 criteria, decisions DEC-005..007 recorded with rationale and evidence, unverified premises recorded as HYP-004..006 and gated by the TASK-108 spike. Not verified: any installed or running candidate (no package was installed).",
+      "verification": {
+        "command": "fw.py show/impact TASK-101, REQ-001..018, CST-*, DEP-*; research-analyst web reads (2026-11-29); system-architect web reads; python framework/tools/fw.py check after recording",
+        "result": "both agents: mcp latest 2.3.0, pydantic-ai 2.77.0 (2026-11-28); architect recommends Python+Pydantic AI+mailbox bus; analyst recommends Python and an A2A bus with ADK/CrewAI; resolved in ADR-001 section 3c; check 0 errors after recording",
+        "date": "2026-11-29",
+        "passed": true
+      },
+      "created": "2026-11-29"
+    },
+    {
+      "id": "VER-012",
+      "kind": "verified_outcome",
+      "refs": [
+        "TASK-000"
+      ],
+      "statement": "Post-audit baseline: framework suite passes including CLI recovery tests and web-evidence support; check, reconcile and resume clean; fresh clone of the fixed tree resumes SAFE with no tracked changes; recovery drill: corrupt state is reported by resume/status/state, restore rebuilds from newest (by recorded time) or a named checkpoint, unknown name exits 1.",
+      "verification": {
+        "command": "python -m pytest -q; fw.py check; fw.py reconcile; fw.py resume; temp-repo snapshot + clone + same commands + git status --porcelain; recovery_check.py drill in that clone",
+        "result": "86 passed; check 0/0; reconcile 0/0/0; resume SAFE; clone: resume SAFE, tracked changes []; drill: resume exit 1, status exit 1, state exit 1 (refused), restore exit 0 SAFE, named restore exit 0, no-such-checkpoint exit 1",
+        "date": "2026-11-29",
+        "passed": true
+      },
+      "created": "2026-11-29"
     }
   ]
 }

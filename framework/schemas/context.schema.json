@@ -40,18 +40,20 @@
         "value": {"description": "Value asserted for subject"},
         "supersedes": {"type": "string"},
         "path": {"type": "string"},
+        "url": {"type": "string", "pattern": "^https?://", "description": "web evidence: page read but not pinned (never authoritative)"},
+        "retrieved": {"type": "string", "description": "date the web page was read"},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "rationale": {"type": "string"},
         "between": {"type": "array", "items": {"type": "string"}, "minItems": 2},
         "resolution": {"type": "string"},
         "verification": {
           "type": "object",
-          "required": ["command", "result", "date"],
-          "properties": {"command": {"type": "string"}, "result": {"type": "string"}, "date": {"type": "string"}, "artifact": {"type": "string"}}
+          "required": ["command", "result", "date", "passed"],
+          "properties": {"command": {"type": "string"}, "result": {"type": "string", "minLength": 1}, "date": {"type": "string"}, "passed": {"type": "boolean", "description": "Did the check succeed? Only passed outcomes can close a task."}, "artifact": {"type": "string"}}
         }
       },
       "allOf": [
-        {"if": {"properties": {"kind": {"const": "evidence"}}}, "then": {"required": ["path", "sha256"]}},
+        {"if": {"properties": {"kind": {"const": "evidence"}}}, "then": {"anyOf": [{"required": ["path", "sha256"]}, {"required": ["url", "retrieved"]}]}},
         {"if": {"properties": {"kind": {"const": "claim"}}}, "then": {"required": ["provenance"], "properties": {"provenance": {"required": ["source", "locator"]}}}},
         {"if": {"properties": {"kind": {"const": "fact"}}}, "then": {"required": ["provenance"]}},
         {"if": {"properties": {"kind": {"const": "assumption"}}}, "then": {"required": ["status"], "properties": {"status": {"enum": ["open", "validated", "rejected"]}}}},

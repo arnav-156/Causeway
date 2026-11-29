@@ -2,14 +2,25 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(python framework/tools/fw.py:*)",
+      "Bash(python framework/tools/fw.py check:*)",
+      "Bash(python framework/tools/fw.py status:*)",
+      "Bash(python framework/tools/fw.py show:*)",
+      "Bash(python framework/tools/fw.py query:*)",
+      "Bash(python framework/tools/fw.py impact:*)",
+      "Bash(python framework/tools/fw.py reconcile:*)",
+      "Bash(python framework/tools/fw.py resume:*)",
       "Bash(python -m pytest:*)"
     ],
     "deny": [
       "Edit(docs/sources/**)",
       "Write(docs/sources/**)",
+      "NotebookEdit(docs/sources/**)",
       "Edit(state/version_log.jsonl)",
       "Write(state/version_log.jsonl)",
+      "Edit(state/execution_state.json)",
+      "Write(state/execution_state.json)",
+      "Edit(context/INDEX.md)",
+      "Write(context/INDEX.md)",
       "Read(.env)",
       "Read(.env.*)"
     ]

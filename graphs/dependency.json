@@ -1,6 +1,6 @@
 {
   "graph": "dependency",
-  "version": 2,
+  "version": 4,
   "description": "External dependencies. The full dependency view is this file plus depends_on/uses edges stored with their source nodes (architecture, execution). 'external' = installed and observed; 'proposed' = planned, not installed or not chosen.",
   "nodes": [
     {
@@ -9,7 +9,7 @@
       "label": "Python 3.13",
       "status": "external",
       "evidence": [
-        "FACT-008"
+        "FACT-011"
       ],
       "attrs": {
         "version": "3.13.5"
@@ -21,7 +21,7 @@
       "label": "networkx",
       "status": "external",
       "evidence": [
-        "FACT-008"
+        "FACT-011"
       ],
       "attrs": {
         "version": "3.6.1"
@@ -33,7 +33,7 @@
       "label": "jsonschema",
       "status": "external",
       "evidence": [
-        "FACT-008"
+        "FACT-011"
       ],
       "attrs": {
         "version": "4.26.0"
@@ -45,7 +45,7 @@
       "label": "pytest",
       "status": "external",
       "evidence": [
-        "FACT-008"
+        "FACT-011"
       ],
       "attrs": {
         "version": "8.4.2"
@@ -57,7 +57,7 @@
       "label": "cryptography (Ed25519 signing for receipts)",
       "status": "external",
       "evidence": [
-        "FACT-008"
+        "FACT-011"
       ],
       "attrs": {
         "version": "42.0.5"
@@ -69,7 +69,7 @@
       "label": "sqlite3 (stdlib)",
       "status": "external",
       "evidence": [
-        "FACT-008"
+        "FACT-011"
       ],
       "attrs": {
         "version": "3.49.1"
@@ -78,20 +78,35 @@
     {
       "id": "DEP-mcp-sdk",
       "type": "external_dependency",
-      "label": "MCP Python SDK (not installed)",
-      "status": "proposed",
+      "label": "MCP Python SDK 'mcp' 2.x (official; exact version pinned in TASK-108; not yet installed)",
+      "status": "accepted",
       "evidence": [
-        "FACT-008",
-        "ASM-001"
+        "DEC-005",
+        "CLM-015",
+        "FACT-011"
       ]
     },
     {
       "id": "DEP-agent-framework",
       "type": "external_dependency",
-      "label": "Off-the-shelf agent framework for the reference network (undecided)",
-      "status": "proposed",
+      "label": "Pydantic AI (pydantic-ai-slim[mcp]; exact version pinned in TASK-108; not yet installed)",
+      "status": "accepted",
       "evidence": [
-        "ASM-002"
+        "DEC-006",
+        "CLM-017",
+        "CLM-018",
+        "CLM-019"
+      ]
+    },
+    {
+      "id": "DEP-fastmcp",
+      "type": "external_dependency",
+      "status": "proposed",
+      "label": "FastMCP (create_proxy + on_call_tool middleware): candidate proxy base, chosen or dropped by TASK-108",
+      "evidence": [
+        "CLM-025",
+        "CLM-026",
+        "HYP-005"
       ]
     }
   ],
@@ -123,6 +138,21 @@
     },
     {
       "source": "DEP-mcp-sdk",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-fastmcp",
+      "target": "DEP-mcp-sdk",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-fastmcp",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-agent-framework",
       "target": "DEP-python",
       "relation": "requires"
     }

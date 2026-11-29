@@ -1,6 +1,6 @@
 {
   "graph": "knowledge",
-  "version": 2,
+  "version": 3,
   "description": "Domain knowledge: sources, concepts, prior art and evaluation metrics.",
   "nodes": [
     {
@@ -230,6 +230,16 @@
       "evidence": [
         "FACT-005"
       ]
+    },
+    {
+      "id": "CON-mailbox-bus",
+      "type": "concept",
+      "status": "accepted",
+      "label": "Inter-agent messages as tool calls to a mailbox server behind the MCP proxy (one interception path)",
+      "evidence": [
+        "DEC-007",
+        "FACT-012"
+      ]
     }
   ],
   "edges": [
@@ -427,6 +437,11 @@
       "source": "MET-tainted-released",
       "target": "SRC-abstract",
       "relation": "asserted_by"
+    },
+    {
+      "source": "CON-mailbox-bus",
+      "target": "CON-provenance",
+      "relation": "part_of"
     }
   ]
 }

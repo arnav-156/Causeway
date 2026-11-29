@@ -14,7 +14,7 @@ Procedure
    - `python -m pytest -q` (whole suite)
 2. Delegate to the `independent-auditor` agent with: the scope, the claims to audit, and the pasted reconcile/test output. It is read-only and did not build the work.
 3. Review its findings; do not argue a finding away without new evidence.
-4. Record the audit as a VER- item (command list + verdict) and each blocker/major finding as an open CTR- or a task (`blocked`/`failed` via `fw.py task`).
+4. Record the audit as a VER- item (command list + verdict) and each unfixed blocker/major finding as an open ASM- ("<finding> is not yet fixed") or a pending/blocked TASK- in graphs/execution.json. Use CTR- only when two recorded items genuinely disagree.
 5. `fw.py sync`.
 
 Outputs: auditor verdict, findings list, VER- id for the audit.

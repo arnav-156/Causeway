@@ -1,0 +1,74 @@
+{
+  "reason": "pre-task101-sync",
+  "at": "2026-11-29T05:04:40+00:00",
+  "git_ref": "53e49174ca71e76ef5da7e425ca9524d0e9ffbb9",
+  "git_dirty": 21,
+  "state": {
+    "schema_version": 2,
+    "project": "Causeway",
+    "phase": "PH-0",
+    "current_task": null,
+    "notes": [
+      {
+        "at": "2026-11-28T03:10:52+00:00",
+        "note": "initial commit 16e4cbb"
+      },
+      {
+        "at": "2026-11-29T03:58:26+00:00",
+        "note": "recorded 53e4917"
+      },
+      {
+        "at": "2026-11-29T04:31:51+00:00",
+        "note": "migrated to state schema v2 (volatile fields moved to state/reports/local.json)"
+      }
+    ],
+    "context_version": 7,
+    "graph_versions": {
+      "knowledge": 2,
+      "requirements": 3,
+      "architecture": 2,
+      "dependency": 3,
+      "execution": 5
+    },
+    "task_summary": {
+      "pending": [
+        "TASK-101",
+        "TASK-102",
+        "TASK-103",
+        "TASK-104",
+        "TASK-105",
+        "TASK-106",
+        "TASK-107",
+        "TASK-201",
+        "TASK-202",
+        "TASK-203",
+        "TASK-204",
+        "TASK-205",
+        "TASK-206",
+        "TASK-207",
+        "TASK-208",
+        "TASK-301",
+        "TASK-302",
+        "TASK-303"
+      ],
+      "in_progress": [],
+      "blocked": [],
+      "failed": [],
+      "done": [
+        "TASK-000"
+      ]
+    }
+  },
+  "hashes": {
+    "context": "a0bb7cf15c60bc6969d1c841cecbbc45a569fd1180764eaf6887bbb6d621af57",
+    "graph:knowledge": "1cfb7637375e8b45752afa0a63442475b5b7cc17166cb9b5c066361a71c18c18",
+    "graph:requirements": "f64bc687c9a8436b9330d60d387ce868ebc2ff8cab2e8faca746a58cdf17a4de",
+    "graph:architecture": "6e2e13d2dc47db37d3b08526cbfe938efa560b11dc66db32653283ed6827020e",
+    "graph:dependency": "a4678c9a6a493c64e12f636ab40c13e824aecfcadef5376960aeb6918607f8f3",
+    "graph:execution": "2631a68c3b46a0e86bd632a8acbfec67f87658d0a7607e3eaa7659f697e21641"
+  },
+  "check": {
+    "errors": 0,
+    "warnings": 0
+  }
+}

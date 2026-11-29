@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 4,
+  "version": 6,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -69,14 +69,19 @@
         "framework/schemas/state.schema.json",
         "framework/schemas/relations.json",
         "tests/test_framework.py",
-        "docs/INIT_REPORT.md"
+        "docs/INIT_REPORT.md",
+        "docs/AUDIT_2026-11-29.md",
+        "tests/test_state_cli.py",
+        "docs/POST_AUDIT_READINESS_2026-11-29.md"
       ],
       "attrs": {
         "verified_by": [
           "VER-001",
           "VER-003",
           "VER-004",
-          "VER-005"
+          "VER-005",
+          "VER-007",
+          "VER-008"
         ]
       }
     },
@@ -84,14 +89,22 @@
       "id": "TASK-101",
       "type": "task",
       "label": "Decide implementation language and reference-network agent framework",
-      "status": "pending",
+      "status": "done",
       "evidence": [
-        "ASM-001",
-        "ASM-002"
+        "DEC-005",
+        "DEC-006",
+        "DEC-007"
       ],
       "attrs": {
-        "needs": "team decision"
-      }
+        "needed": "team decision",
+        "decided_by": "orchestrator under user instruction 2026-11-29 (ADR-001); team may supersede",
+        "verified_by": [
+          "VER-011"
+        ]
+      },
+      "paths": [
+        "docs/adr/ADR-001-language-framework-bus.md"
+      ]
     },
     {
       "id": "TASK-102",
@@ -114,7 +127,7 @@
     {
       "id": "TASK-105",
       "type": "task",
-      "label": "Message-bus proxy",
+      "label": "Mailbox MCP server behind the proxy (messages logged as read/write events)",
       "status": "pending"
     },
     {
@@ -194,6 +207,25 @@
       "type": "task",
       "label": "Results write-up including detector misses",
       "status": "pending"
+    },
+    {
+      "id": "TASK-108",
+      "type": "task",
+      "status": "pending",
+      "label": "Stack feasibility spike: FunctionModel agent -> proxy (identity from config) -> tool write + mailbox round trip",
+      "description": "Pin exact versions of mcp, pydantic-ai-slim[mcp] (and fastmcp if used) in per-component requirements files; on Windows with no API key show one recorded run where a scripted Pydantic AI agent calls a tool through the proxy, the proxy log carries the configured agent id, and a tool write and a mailbox send/read appear as write/read events. Settles HYP-004..006 and the proxy library (DEP-fastmcp vs hand-written).",
+      "attrs": {
+        "needs": "user approval to download and install pinned packages",
+        "timebox": "1 day"
+      },
+      "evidence": [
+        "HYP-004",
+        "HYP-005",
+        "HYP-006",
+        "DEC-005",
+        "DEC-006",
+        "DEC-007"
+      ]
     }
   ],
   "edges": [
@@ -666,6 +698,56 @@
       "source": "TASK-208",
       "target": "REQ-018",
       "relation": "verifies"
+    },
+    {
+      "source": "TASK-108",
+      "target": "PH-1",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-108",
+      "target": "TASK-101",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-108",
+      "target": "DEP-mcp-sdk",
+      "relation": "uses"
+    },
+    {
+      "source": "TASK-108",
+      "target": "DEP-agent-framework",
+      "relation": "uses"
+    },
+    {
+      "source": "TASK-108",
+      "target": "DEP-fastmcp",
+      "relation": "uses"
+    },
+    {
+      "source": "TASK-102",
+      "target": "TASK-108",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-104",
+      "target": "TASK-108",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-105",
+      "target": "TASK-108",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-105",
+      "target": "TASK-104",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-102",
+      "target": "DEP-agent-framework",
+      "relation": "uses"
     }
   ]
 }

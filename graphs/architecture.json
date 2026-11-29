@@ -1,6 +1,6 @@
 {
   "graph": "architecture",
-  "version": 2,
+  "version": 3,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
@@ -18,16 +18,18 @@
       "label": "MCP proxy stamping agent identity on every tool call",
       "status": "proposed",
       "evidence": [
-        "FACT-001"
+        "FACT-001",
+        "DEC-007"
       ]
     },
     {
       "id": "COMP-message-bus",
       "type": "component",
-      "label": "Message-bus proxy for inter-agent messages",
+      "label": "Mailbox MCP tool server for inter-agent messages, reachable only through the MCP proxy (DEC-007)",
       "status": "proposed",
       "evidence": [
-        "FACT-001"
+        "FACT-001",
+        "DEC-007"
       ]
     },
     {
@@ -161,10 +163,11 @@
     {
       "id": "IF-bus",
       "type": "interface",
-      "label": "Shared message bus boundary between agents",
+      "label": "Mailbox tool API (send_message / read_inbox), reached through IF-mcp and the MCP proxy",
       "status": "proposed",
       "evidence": [
-        "FACT-001"
+        "FACT-001",
+        "DEC-007"
       ]
     }
   ],
@@ -242,11 +245,6 @@
     {
       "source": "COMP-reference-network",
       "target": "IF-mcp",
-      "relation": "flows_to"
-    },
-    {
-      "source": "COMP-reference-network",
-      "target": "IF-bus",
       "relation": "flows_to"
     },
     {
@@ -608,6 +606,26 @@
       "source": "COMP-undo-planner",
       "target": "REQ-018",
       "relation": "satisfies"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "IF-bus",
+      "relation": "flows_to"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "DEP-mcp-sdk",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-mcp-proxy",
+      "target": "DEP-fastmcp",
+      "relation": "uses"
+    },
+    {
+      "source": "COMP-message-bus",
+      "target": "CON-mailbox-bus",
+      "relation": "realises"
     }
   ]
 }
