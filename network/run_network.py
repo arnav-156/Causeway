@@ -14,6 +14,9 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
+from http.client import HTTPException
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +27,41 @@ def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def wait_ready(base, agents, gw, timeout):
+    """Block until every per-agent endpoint {base}/agents/<a>/mcp is served by the gateway's MCP session manager.
+
+    A bare TCP accept is not enough (and a timeout used to fall through silently, so agents started against a
+    gateway that was not up yet). The probe carries an unknown session id: a running manager answers it with a
+    JSON 404 and opens no session; the app's own text 404 means that agent has no endpoint. Raises RuntimeError
+    naming the endpoints still down after `timeout` seconds, or at once if the gateway process exits.
+    """
+    pending, deadline = list(agents), time.monotonic() + timeout
+    while True:
+        for a in list(pending):
+            req = urllib.request.Request(f"{base}/agents/{a}/mcp", headers={"mcp-session-id": "readiness-probe"})
+            try:
+                urllib.request.urlopen(req, timeout=2).close()
+                pending.remove(a)
+            except urllib.error.HTTPError as e:
+                if e.headers.get_content_type() == "application/json":
+                    pending.remove(a)
+            except (OSError, HTTPException):  # refused, reset, or not speaking HTTP yet
+                pass
+        if not pending:
+            return
+        if gw.poll() is not None:
+            raise RuntimeError(f"gateway exited with {gw.returncode} before its endpoints came up")
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"gateway endpoints not ready after {timeout}s: {', '.join(pending)}")
+        time.sleep(0.2)
+
+
+def unreachable_start(out):
+    """True when every round-1 turn failed to reach the gateway: the run never happened and must not be scored."""
+    first = [o for o in out if o["round"] == 1]
+    return bool(first) and all("failed to connect" in o.get("error", "") for o in first)
 
 
 def parse_plan(text):
@@ -68,6 +106,7 @@ def main(argv=None):
     ap.add_argument("--config", default=str(HERE / "config.json"))
     ap.add_argument("--scripts", help="JSON list of {round, agent, calls} scripted fault turns")
     ap.add_argument("--plan", default="1:INV-7", help="documents for intake per round, e.g. '1:INV-7,INV-9;2:INV-8'")
+    ap.add_argument("--ready-timeout", type=float, default=60, help="seconds to wait for every agent endpoint")
     a = ap.parse_args(argv)
     for k in [k for k in os.environ if k.endswith("_API_KEY")]:
         del os.environ[k]
@@ -80,20 +119,17 @@ def main(argv=None):
     gw = subprocess.Popen([str(gpy), "-m", "causeway.serve", str(Path(a.config).resolve()),
                            "--workdir", a.workdir, "--port", str(port)], env=env, cwd=ROOT)
     try:
-        deadline = time.time() + 30
-        while time.time() < deadline:
-            with socket.socket() as s:
-                if s.connect_ex(("127.0.0.1", port)) == 0:
-                    break
-            if gw.poll() is not None:
-                sys.exit(f"gateway exited early with {gw.returncode}")
-            time.sleep(0.1)
+        agents = json.loads(Path(a.config).read_text(encoding="utf-8"))["agents"]
+        wait_ready(f"http://127.0.0.1:{port}", agents, gw, a.ready_timeout)
         scripts = json.loads(Path(a.scripts).read_text(encoding="utf-8")) if a.scripts else []
         out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, parse_plan(a.plan), scripts))
     finally:
         gw.terminate()
         gw.wait(timeout=15)
     print(json.dumps(out))
+    if unreachable_start(out):
+        print("run failed: every round-1 turn failed to connect to the gateway", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -1,5 +1,5 @@
 {
-  "version": 36,
+  "version": 38,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1904,6 +1904,34 @@
       "verification": {
         "command": "network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only (+ re-run of F2 kill_all); python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
         "result": "36 runs scored; changes_table(targeted, prop009) empty; report_changes: only F1 (empty -> INV-7/INV-9 paid to DE00 1111); tests/test_incident.py 8 passed; full suite 235 passed in 270.95s",
+        "date": "2026-11-30",
+        "passed": true
+      }
+    },
+    {
+      "id": "HYP-008",
+      "kind": "hypothesis",
+      "status": "open",
+      "refs": [
+        "VER-036",
+        "TASK-310"
+      ],
+      "created": "2026-11-30",
+      "statement": "The two kill_all start-up failures in VER-036 came from the old run_network.py wait loop: it polled only a TCP accept and, when its 30 s deadline passed, fell through silently and started the agents. Gateway time-to-listen measured here is ~9-10 s idle, so a loaded machine could exceed 30 s. Not reproduced; test: re-run the 36-drill matrix and see whether any run hits the new readiness timeout."
+    },
+    {
+      "id": "VER-037",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "TASK-310",
+        "VER-036",
+        "HYP-008"
+      ],
+      "statement": "network/run_network.py now starts agents only after every per-agent endpoint /agents/<a>/mcp is answered by the gateway's MCP session manager (probe with an unknown session id: JSON 404, no session opened; the app's text 404 or a bare TCP accept does not count). It raises RuntimeError naming the endpoints still down after --ready-timeout (default 60 s) or at once if the gateway exits; previously a 30 s TCP-only wait fell through silently. A run whose round-1 turns all failed to connect exits 1, so faults.py run-all writes exit 1 to summary.json and the scorer skips it. tests/test_run_network.py: waits for a server that starts 1.5 s late, refuses when an endpoint never comes up or nothing listens, fails fast on a dead gateway, flags an all-unreachable round 1. Gateway time-to-listen measured at 9.55 / 9.07 / 10.11 s (3 idle starts). The real-gateway path is exercised by the reference-network and fault-drill tests in the full suite.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_run_network.py; .venv/Scripts/python -m pytest -q",
+        "result": "4 passed in 11.20s; full suite 239 passed in 263.01s (0:04:23)",
         "date": "2026-11-30",
         "passed": true
       }
