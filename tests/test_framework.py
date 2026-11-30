@@ -24,9 +24,10 @@ def root(tmp_path):
     for d in REPO.iterdir():  # every top-level directory: done tasks may own files anywhere
         if d.is_dir() and d.name not in skip and not d.name.startswith(".venv"):
             shutil.copytree(d, tmp_path / d.name, ignore=shutil.ignore_patterns(
-                "__pycache__", "checkpoints", "reports", ".venv*", "proxy_events.jsonl"))
+                "__pycache__", "checkpoints", "reports", ".venv*", "proxy_events.jsonl",
+                "worktrees"))  # .claude/worktrees: other checkouts whose .git points at the real repo
     for f in REPO.iterdir():  # every top-level file (CLAUDE.md, .gitignore, lock files owned by done tasks)
-        if f.is_file():
+        if f.is_file() and f.name not in skip:  # in a git worktree .git is a file pointing at the real repo
             shutil.copy2(f, tmp_path / f.name)
     return tmp_path
 
