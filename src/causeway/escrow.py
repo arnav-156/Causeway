@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from causeway.causal_graph import CausalGraph
 from causeway.mailbox_server import BOOKKEEPING
+from causeway.provenance_log import write_entry
 
 
 @dataclass
@@ -72,9 +73,9 @@ class Escrow:
             return []
         tainted, flagged = self._tainted()
         for h in due:
-            current = store.history(h.key)[-1]
+            current, moved = store.history(h.key)[-1], []
             if self.unconditional:
-                store.write(self.prefix + h.key.split("/", 1)[1], h.value, agent="causeway")
+                moved.append(store.write(self.prefix + h.key.split("/", 1)[1], h.value, agent="causeway"))
                 h.state, h.reason = "released", "no escrow checks (baseline)"
             elif h.seq in flagged:
                 h.state, h.reason = "blocked", "a detector alerted on the event that created it"
@@ -83,10 +84,11 @@ class Escrow:
             elif current.version != h.version or current.deleted:
                 h.state, h.reason = "cancelled", f"instruction changed since hold (now v{current.version})"
             else:
-                store.write(self.prefix + h.key.split("/", 1)[1], h.value, agent="causeway")
+                moved.append(store.write(self.prefix + h.key.split("/", 1)[1], h.value, agent="causeway"))
                 h.state, h.reason = "released", f"clean after {later(h)} network events"
             self.log.append("causeway", "effect", tool=f"escrow_{h.state}",
-                            args={"key": h.key, "version": h.version, "reason": h.reason}, parents=[h.seq])
+                            args={"key": h.key, "version": h.version, "reason": h.reason}, parents=[h.seq],
+                            write_set=[write_entry(v) for v in moved])  # the transfer itself is on the record
         return due
 
     def tainted_released(self):

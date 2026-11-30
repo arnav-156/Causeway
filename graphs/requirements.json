@@ -1,6 +1,6 @@
 {
   "graph": "requirements",
-  "version": 3,
+  "version": 5,
   "description": "Goals, requirements and constraints. Scope comes from the abstract (DEC-004); report-only ideas live in the context registry as proposals.",
   "nodes": [
     {
@@ -44,7 +44,7 @@
       "id": "GOAL-measured",
       "type": "goal",
       "label": "Show results with measured numbers against baselines, misses reported plainly",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-006",
         "FACT-015"
@@ -54,7 +54,7 @@
       "id": "REQ-001",
       "type": "requirement",
       "label": "Run as a gateway in front of an unmodified agent network",
-      "status": "accepted",
+      "status": "implemented",
       "evidence": [
         "FACT-001",
         "FACT-003"
@@ -64,7 +64,7 @@
       "id": "REQ-002",
       "type": "requirement",
       "label": "Intercept every tool call (MCP) and every inter-agent message (bus)",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-001"
       ]
@@ -73,7 +73,7 @@
       "id": "REQ-003",
       "type": "requirement",
       "label": "Hash-chained provenance log: agent, read set, write set, pre-image per event",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-012"
       ]
@@ -82,7 +82,7 @@
       "id": "REQ-004",
       "type": "requirement",
       "label": "Detector: state rules (e.g. bank field changes only with verified ticket)",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ]
@@ -91,7 +91,7 @@
       "id": "REQ-005",
       "type": "requirement",
       "label": "Detector: per-agent spending limits",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ]
@@ -100,7 +100,7 @@
       "id": "REQ-006",
       "type": "requirement",
       "label": "Detector: taint check on arguments derived from untrusted documents",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ]
@@ -109,7 +109,7 @@
       "id": "REQ-007",
       "type": "requirement",
       "label": "Causal graph with forward closure from the first bad write",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-013"
       ]
@@ -118,7 +118,7 @@
       "id": "REQ-008",
       "type": "requirement",
       "label": "Undo planner: mark restore / re-run / keep, show dry run before applying; leave work off the path alone",
-      "status": "accepted",
+      "status": "implemented",
       "evidence": [
         "FACT-013"
       ]
@@ -127,7 +127,7 @@
       "id": "REQ-009",
       "type": "requirement",
       "label": "Escrow irreversible actions; auto-release only when inputs untainted and rules pass",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-005"
       ]
@@ -136,7 +136,7 @@
       "id": "REQ-010",
       "type": "requirement",
       "label": "Containment: revoke the faulty agent's access so it cannot act again",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-014"
       ]
@@ -145,7 +145,7 @@
       "id": "REQ-011",
       "type": "requirement",
       "label": "Signed incident record verifiable offline",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-014"
       ]
@@ -154,7 +154,7 @@
       "id": "REQ-012",
       "type": "requirement",
       "label": "Reference network of four agents (intake, records, payments, reporting) on an existing framework",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-003"
       ]
@@ -163,7 +163,7 @@
       "id": "REQ-013",
       "type": "requirement",
       "label": "End-to-end incident: injected invoice instruction -> bank change -> payment, caught, traced, undone",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-002"
       ]
@@ -172,7 +172,7 @@
       "id": "REQ-014",
       "type": "requirement",
       "label": "Fault injector: corrupted records, overspending, injected documents, plus teammate-written unseen faults",
-      "status": "accepted",
+      "status": "implemented",
       "evidence": [
         "FACT-002"
       ]
@@ -181,7 +181,7 @@
       "id": "REQ-015",
       "type": "requirement",
       "label": "Compare against no gateway, kill-all-and-restore, culprit-only revert",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-006"
       ]
@@ -190,7 +190,7 @@
       "id": "REQ-016",
       "type": "requirement",
       "label": "Measure time to detect/attribute/contain, residual damage, honest work lost",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-006"
       ]
@@ -199,7 +199,7 @@
       "id": "REQ-017",
       "type": "requirement",
       "label": "Report cases the detectors miss",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-006"
       ]
@@ -208,7 +208,7 @@
       "id": "CST-no-agent-modification",
       "type": "constraint",
       "label": "No Causeway-specific code inside the agents",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-003"
       ]
@@ -217,7 +217,7 @@
       "id": "CST-no-model-in-detectors",
       "type": "constraint",
       "label": "Detectors run without calling a model",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ]
@@ -226,7 +226,7 @@
       "id": "REQ-018",
       "type": "requirement",
       "label": "Rest of the network keeps working while the fault is caught, traced and contained",
-      "status": "accepted",
+      "status": "verified",
       "evidence": [
         "FACT-010"
       ]

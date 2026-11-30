@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 42,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -326,11 +326,12 @@
     {
       "id": "HYP-001",
       "kind": "hypothesis",
-      "status": "open",
+      "status": "supported",
       "created": "2026-11-27",
       "statement": "Causeway loses less honest work than kill-all-and-restore and leaves less residual damage than culprit-only revert on the same injected faults.",
       "refs": [
-        "FACT-006"
+        "FACT-006",
+        "VER-038"
       ]
     },
     {
@@ -1610,12 +1611,14 @@
     {
       "id": "ASM-010",
       "kind": "assumption",
-      "status": "validated",
+      "status": "rejected",
       "created": "2026-11-29",
       "refs": [
-        "TASK-301",
+        "ASM-011",
         "REQ-014",
-        "VER-030"
+        "TASK-301",
+        "VER-030",
+        "VER-040"
       ],
       "statement": "A teammate who did not build the detectors will write unseen fault specs in faults/unseen/ (template and instructions provided) before the measured drills (TASK-302) are final; until then results cover only faults written by the detector authors."
     },
@@ -1865,7 +1868,7 @@
     {
       "id": "DEC-020",
       "kind": "decision",
-      "status": "active",
+      "status": "superseded",
       "created": "2026-11-30",
       "refs": [
         "PROP-009",
@@ -1932,6 +1935,112 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_run_network.py; .venv/Scripts/python -m pytest -q",
         "result": "4 passed in 11.20s; full suite 239 passed in 263.01s (0:04:23)",
+        "date": "2026-11-30",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-038",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "HYP-001",
+        "REQ-015",
+        "REQ-016",
+        "GOAL-measured"
+      ],
+      "statement": "HYP-001 checked against the recorded 36-run results (docs/results/prop009-2026-11-30.json). On the 8 faults the detectors caught: Causeway lost 1 honest key vs 22 for kill-all-and-restore, and left 0 residual keys vs 25 for culprit-only revert; per fault, Causeway lost strictly fewer honest keys than kill-all and left strictly less residual than culprit-only on all 8. On the missed fault (F4) no strategy responds, so all equal no-gateway there (all 9 faults: residual 5 / 5 / 30, honest lost 1 / 22 / 1 for causeway / kill_all / culprit_only). Scope: 9 faults on one scripted network (see RESULTS.md threats to validity).",
+      "verification": {
+        "command": "python - (sums honest_lost and residual per strategy over docs/results/prop009-2026-11-30.json, caught faults and all faults, plus per-fault comparisons)",
+        "result": "caught: causeway honest_lost 1 residual 0; kill_all honest_lost 22 residual 0; culprit_only honest_lost 1 residual 25; no_gateway residual 38. all: causeway residual 5, culprit_only 30. per-fault causeway<kill_all lost: True, no exceptions; per-fault causeway<culprit residual: no exceptions",
+        "date": "2026-11-30",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-039",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "TASK-310",
+        "HYP-008",
+        "REQ-014",
+        "REQ-016"
+      ],
+      "statement": "All 36 drills (9 faults x 4 strategies) re-run on merged master 3eff5c3 (PROP-009 + TASK-310): every run exited 0, no 'Client failed to connect' and no readiness timeout; every scored metric and every final report matches docs/results/prop009-2026-11-30.json (changes_table and report_changes both empty). Consistent with HYP-008 but not proof of its cause: at the earlier rate of 2 start-up failures in ~45 runs, 36 clean runs would occur by chance about 1 time in 5, so HYP-008 stays open.",
+      "verification": {
+        "command": "network/faults.py run-all faults --gateway-python .venv/Scripts/python --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; changes_table/report_changes vs docs/results/prop009-2026-11-30.json",
+        "result": "exit 0; connect_fail 0; not_ready 0; runs 36 nonzero []; changes_table: no rows; report_changes: no rows",
+        "date": "2026-11-30",
+        "passed": true
+      }
+    },
+    {
+      "id": "ASM-012",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-30",
+      "refs": [
+        "REQ-008",
+        "FACT-013",
+        "VER-040"
+      ],
+      "statement": "REQ-008's 'shown as a dry run before anything is applied' is not yet met: the responder computes the undo plan as a dry run and applies it immediately, recording the rendered plan only in the signed receipt; no show/approve step exists. REQ-008 stays 'implemented' until one is built or the requirement is agreed as 'computed and recorded'."
+    },
+    {
+      "id": "ASM-013",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-11-30",
+      "refs": [
+        "GOAL-no-tainted-effects",
+        "REQ-009",
+        "VER-040"
+      ],
+      "statement": "GOAL-no-tainted-effects ('irreversible actions never execute on tainted inputs') is not yet met in general: escrow blocks only what a detector's alert reaches, so undetected taint is released (F4: money reached the attacker under every strategy). The goal holds for detected faults only."
+    },
+    {
+      "id": "VER-040",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-008",
+        "REQ-014",
+        "REQ-017",
+        "GOAL-no-tainted-effects",
+        "GOAL-measured",
+        "HYP-001",
+        "HYP-006",
+        "DEC-021",
+        "ASM-010",
+        "ASM-012",
+        "ASM-013"
+      ],
+      "statement": "Pre-submission audit (project-audit skill; independent-auditor agent, read-only, did not build the work): verdict pass_with_findings, 0 blockers, 7 major, 12 minor. Every README/RESULTS number re-derived from the data and matched. Fixed: (1) REQ-008, REQ-014, REQ-001 set back to implemented and GOAL-no-tainted-effects plus the three goals with no verifying task to accepted (and COMP-undo-planner, COMP-fault-injector, COMP-mcp-proxy to implemented); open items ASM-012 (dry run not shown before applying), ASM-013 (only detected taint is held), ASM-011/ASM-005/ASM-008 cover REQ-014/REQ-001. (2) The independent table in RESULTS.md is now generated from the first unseen run (unseen-2026-11-29.json), stating that later fixes cut Causeway's honest loss on those faults from 4 to 0. (3) README/RESULTS wording: agents (not network) unmodified, tool servers use Causeway's store, escrow holds only detected taint, undo plan applied automatically, honest-loss base and prevented work disclosed, AI-written unseen faults, response delay and single-machine timings; quick start adds framework/requirements.txt and PYTHONPATH=src. (4) incident.py: a regenerated agent's own messages are not re-sent (DEC-021). (5) New test test_every_state_change_has_a_logged_event (HYP-006) found and fixed a real gap: escrow wrote bank/transfer/* without recording it in the release event's write set. (6) test_hyp001_per_fault makes VER-038 re-runnable. (7) DEC-020 superseded, ASM-010 rejected (U1-U5 were written by an AI agent, not a teammate), stale TASK-301 blocked_reason removed, faults.py docstring corrected, RESULTS minor wording (four detectors, seven runs, section 4 heading).",
+      "verification": {
+        "command": "fw.py check; fw.py reconcile; fw.py status; .venv/Scripts/python -m pytest -q (before audit); independent-auditor review; then pytest tests/test_incident.py tests/test_results_doc.py after fixes (full-suite and 36-drill re-run recorded in VER-041)",
+        "result": "before audit: check 0/0, reconcile 0/0/0 unmapped, 27 tasks done, 240 passed; audit verdict pass_with_findings (0 blocker, 7 major, 12 minor); after fixes: test_incident 9 passed (incl. new completeness test, failing before the escrow fix with bank/transfer/INV-7 and INV-9 unlogged), test_results_doc 12 passed",
+        "date": "2026-11-30",
+        "passed": true
+      }
+    },
+    {
+      "id": "VER-041",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "VER-040",
+        "REQ-002",
+        "REQ-009",
+        "REQ-016",
+        "DEC-021"
+      ],
+      "statement": "After the audit fixes (escrow now logs the bank/transfer write in its release event; regenerated agents' own messages are not re-sent; doc and test changes): full test suite passes, and all 36 drills re-run with every scored metric and every final report identical to docs/results/prop009-2026-11-30.json, so the recorded results still describe the current code.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; changes_table/report_changes vs prop009-2026-11-30.json",
+        "result": "242 passed in 256.44s; drills exit 0, connect_fail 0, runs 36, nonzero []; 0 metric rows changed; 0 report rows changed",
         "date": "2026-11-30",
         "passed": true
       }

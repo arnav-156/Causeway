@@ -1,13 +1,13 @@
 {
   "graph": "architecture",
-  "version": 18,
+  "version": 20,
   "description": "Planned Causeway components and interfaces (all 'proposed' until built). Component-to-component depends_on and component-to-library uses edges live here because edges are stored with their source node; the dependency graph view is the union of depends_on, uses and requires.",
   "nodes": [
     {
       "id": "COMP-gateway",
       "type": "component",
       "label": "Causeway gateway (container)",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-001",
         "DEC-013"
@@ -34,7 +34,7 @@
       "id": "COMP-message-bus",
       "type": "component",
       "label": "Mailbox MCP tool server for inter-agent messages, reachable only through the MCP proxy (DEC-007)",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-001",
         "DEC-007"
@@ -47,7 +47,7 @@
       "id": "COMP-state-store",
       "type": "component",
       "label": "Versioned state store returning pre-images",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "CLM-012",
         "DEC-009"
@@ -60,7 +60,7 @@
       "id": "COMP-provenance-log",
       "type": "component",
       "label": "Hash-chained provenance log",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-001",
         "CLM-008"
@@ -73,7 +73,7 @@
       "id": "COMP-lease-manager",
       "type": "component",
       "label": "Per-agent leases; revocation for containment",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-001"
       ],
@@ -85,7 +85,7 @@
       "id": "COMP-detector-invariants",
       "type": "component",
       "label": "State-rule detector",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ],
@@ -97,7 +97,7 @@
       "id": "COMP-detector-spend",
       "type": "component",
       "label": "Per-agent spending-limit detector",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ],
@@ -109,7 +109,7 @@
       "id": "COMP-detector-taint",
       "type": "component",
       "label": "Untrusted-span taint detector",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-004"
       ],
@@ -121,7 +121,7 @@
       "id": "COMP-causal-graph",
       "type": "component",
       "label": "Causal graph and taint closure",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "CLM-012"
       ],
@@ -147,7 +147,7 @@
       "id": "COMP-escrow",
       "type": "component",
       "label": "Escrow queue with automatic conditional release",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-005"
       ],
@@ -159,7 +159,7 @@
       "id": "COMP-receipts",
       "type": "component",
       "label": "Signed incident receipts and offline verifier",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-001"
       ],
@@ -171,7 +171,7 @@
       "id": "COMP-reference-network",
       "type": "component",
       "label": "Reference network: intake, records, payments, reporting",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-003",
         "DEC-012"
@@ -207,7 +207,7 @@
       "id": "COMP-eval-harness",
       "type": "component",
       "label": "Baseline comparison and metric harness",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
         "FACT-006",
         "DEC-015"

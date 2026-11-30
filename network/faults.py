@@ -11,7 +11,8 @@ A fault spec (JSON) says what goes wrong and what the right answer is, so drills
   truth    {bad_values: [...], bad_keys: [...], origin: agent, expect_detected: bool}
 Strategies (TASK-302): causeway (as configured), no_gateway (no detectors, no response, payments go out at once;
 the proxy only records, for measurement), kill_all and culprit_only (same detectors, no escrow, baseline responses).
-Specs in faults/unseen/ are written by a teammate who did not build the detectors; run-all marks them unseen.
+Specs in faults/unseen/ were written by someone who did not build the detectors (so far an AI agent instance with
+no access to the detector code, ASM-011); run-all marks them unseen.
 The injector only changes the world and agent behaviour (harness side); it never touches Causeway code.
 """
 import argparse

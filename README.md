@@ -1,0 +1,108 @@
+# Causeway
+
+A gateway in front of a multi-agent network whose agents carry no Causeway code. It records every read and write, traces how a bad
+action spread from agent to agent, undoes only the affected work, holds irreversible actions in escrow until
+their inputs are known to be clean, and leaves a signed incident record that can be checked offline.
+
+Built for SEED Hackathon 2026, brief "The Kill Switch". Scope source: `docs/sources/causeway_abstract.pdf`.
+
+## What it does in one incident
+
+The reference network has four agents: intake, records, payments and reporting. They are built on Pydantic AI, with no
+Causeway code inside them. An invoice document carries a hidden note with a new bank account; intake relays it,
+records changes the vendor's bank, and payments starts paying two invoices to the attacker. Causeway:
+
+1. **catches it**: a state rule (bank change without a verified ticket) and a taint check (the new account was copied
+   from an untrusted document) both fire on the bank change;
+2. **traces it** through the causal graph of reads and writes to the agent that brought the injection in (intake),
+   not just the agent that made the change (records);
+3. **contains it**: revokes intake's access and gives the other affected agents fresh sessions, while the rest of the
+   network keeps working (intake itself stays shut out, so its next invoice is not processed);
+4. **undoes only the affected work**: restores the vendor record, removes tainted messages and payments, and has the
+   honest work redone. The payments are made again to the correct account and the daily report is rebuilt;
+5. **holds the money**: the payments wait in escrow and are not released while an alert's taint reaches their inputs,
+   so nothing reaches the attacker (taint that no detector has flagged is not held back: see the F4 miss below);
+6. **signs a receipt** with the alerts, attribution, closures, undo plan, escrow decisions and timings. The undo plan
+   is computed as a dry run before it is applied, then applied automatically; it is recorded, not shown for approval.
+
+## Quick start
+
+Requires Python 3.13. Two virtual environments (gateway and network) keep the gateway's pinned `mcp` apart from the
+agent framework. Commands are for a POSIX shell (Git Bash on Windows); Windows venv paths are shown, on Linux/macOS use
+`bin/python`.
+
+```
+python -m venv --system-site-packages .venv
+.venv/Scripts/python -m pip install -c requirements-gateway.lock mcp==2.3.0
+python -m venv network/.venv
+network/.venv/Scripts/python -m pip install -r network/requirements.lock
+.venv/Scripts/python -m pip install -r framework/requirements.txt
+```
+
+The last line adds networkx (causal graph), jsonschema and pytest to the gateway environment.
+
+Run the incident above (scripted agents; no model provider or API key needed):
+
+```
+network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir demo --plan "1:INV-7,INV-9;2:INV-8" --rounds 3
+```
+
+`demo/` then holds the state store, the hash-chained provenance log, `alerts.jsonl`, and the signed receipt
+`receipts/INC-1.json` (its `undo_plan.render` is the human-readable plan). Verify the receipt offline:
+
+```
+PYTHONPATH=src .venv/Scripts/python -m causeway.receipts verify demo/receipts/INC-1.json --pubkey "$(cat demo/gateway.pub)"
+```
+
+Run all fault drills against Causeway and the three baselines, score them, and run the tests:
+
+```
+network/.venv/Scripts/python network/faults.py run-all faults --gateway-python .venv/Scripts/python --out OUT --strategies causeway,no_gateway,kill_all,culprit_only
+PYTHONPATH=src .venv/Scripts/python -m causeway.scoring OUT
+.venv/Scripts/python -m pytest -q
+```
+
+## Results
+
+Nine faults (four written by the builders, five by a separate AI agent instance that did not see the detector code;
+not a human teammate, and its declared exposures include the payment limit), each run under Causeway and three
+baselines: no gateway, kill-all-and-restore, and culprit-only revert. Full write-up, generated tables and every
+miss: [`docs/RESULTS.md`](docs/RESULTS.md).
+
+- The detectors catch **8 of 9** faults; F4 (a bank change backed by a ticket wrongly marked verified) is a known miss.
+- On the 8 caught: **no tainted data left, no money to a bad account, the agent at fault named in 8 of 8**.
+  Causeway lost **1** honest key where kill-all-and-restore lost **22** (all of the honest work it had completed); culprit-only revert left **25** keys of
+  damage behind and paid a bad account in **6 of 8** runs. With no gateway, 8 of 9 runs pay a bad account.
+- **Independent score: 2 of 5 unseen faults** caught before any rule was written for them. The rules that now catch
+  the other three were written after seeing them, so the 8 of 9 above is a targeted result, not an independent one.
+
+Limits worth knowing: agents run scripted policies, not a live model; the taint check matches exact spans, so a
+paraphrased instruction is not caught; the network is one synthetic accounts-payable workflow, built for this
+project: its tool servers keep their state in Causeway's store and messages go through Causeway's mailbox. Honest
+work the response *prevents* (a contained agent's next task) is not counted as lost. The response waits 6 events
+after the first alert by configuration, and timings come from one Windows machine over loopback. See RESULTS.md
+sections 4 and 6.
+
+## How it is built
+
+| Part | Code |
+|---|---|
+| MCP proxy: per-agent endpoints, agent identity on every call, guards | `src/causeway/mcp_proxy.py` |
+| Mailbox: inter-agent messages, reachable only through the proxy | `src/causeway/mailbox_server.py` |
+| Versioned state store with pre-images; hash-chained provenance log | `state_store.py`, `provenance_log.py` |
+| Detectors (deterministic, no model): state rules, spending limits, untrusted-document taint, workflow consistency | `detectors.py` |
+| Causal graph and taint closure (precise and session-level) | `causal_graph.py` |
+| Undo planner: restore / re-run / keep, dry run, conflicts reported | `undo_planner.py` |
+| Leases (containment), escrow (irreversible actions), incident responder | `leases.py`, `escrow.py`, `incident.py` |
+| Signed receipts and offline verifier (Ed25519) | `receipts.py` |
+| Gateway launcher from a JSON config | `serve.py` |
+| Reference network, fault drills, scoring against baselines | `network/`, `faults/`, `scoring.py` |
+
+Design decisions are in `docs/adr/` and in `context/registry.json` (`DEC-` items).
+
+## Project framework
+
+The project tracks its evidence, requirements, architecture and tasks as data: `context/registry.json` (evidence,
+claims, facts, assumptions, decisions, verified outcomes) and `graphs/*.json`, all managed by
+`python framework/tools/fw.py` (`status`, `check`, `impact`, `reconcile`, ...). Every finished task points to a
+`VER-` record holding the command that verified it and its real output. `CLAUDE.md` describes the working loop.

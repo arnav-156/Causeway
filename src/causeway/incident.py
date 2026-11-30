@@ -167,10 +167,10 @@ class Responder:
                 why = "failed originally"
             elif self.rerun != "messages":
                 why = "message" if e.tool in self.msg_tools else "read-only" if not e.write_set else None
+            elif e.agent in regen:  # including its own messages: it sends them again as it redoes the work
+                why = "redone by the agent from re-sent messages"
             elif is_msg:
                 why = None if (e.args or {}).get("to") in regen else "message"
-            elif e.agent in regen:
-                why = "redone by the agent from re-sent messages"
             else:
                 why = "read-only" if not graph.writes[e.seq] else None  # bookkeeping-only calls (inbox reads) are not redone
             if why:

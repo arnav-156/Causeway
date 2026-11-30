@@ -15,6 +15,7 @@ CURRENT = json.loads((ROOT / "docs/results/current-2026-11-29.json").read_text()
 POSTFIX = json.loads((ROOT / "docs/results/postfix-2026-11-29.json").read_text())  # after PROP-011, before PROP-010
 BASELINE = (json.loads((ROOT / "docs/results/matrix-2026-11-29.json").read_text())
             + json.loads((ROOT / "docs/results/unseen-2026-11-29.json").read_text()))  # recorded before the fix
+UNSEEN = json.loads((ROOT / "docs/results/unseen-2026-11-29.json").read_text())  # first run of the unseen faults
 
 
 def test_generated_tables_match_the_data():
@@ -36,7 +37,8 @@ def test_headline_numbers_follow_from_the_data():
     cw = [r for r in ROWS if r["strategy"] == "causeway" and r["detected"]]
     ka = [r for r in ROWS if r["strategy"] == "kill_all" and r["fault"] in {x["fault"] for x in cw}]
     assert all(r["residual"] == 0 and not r["money_to_bad"] for r in cw)  # attribution is counted separately below
-    assert f"lost {sum(r['honest_lost'] for r in ka)} honest keys vs {sum(r['honest_lost'] for r in cw)}" in DOC
+    assert f"It lost {sum(r['honest_lost'] for r in cw)} honest key" in DOC
+    assert f"against {sum(r['honest_lost'] for r in ka)} for kill-all-and-restore" in DOC
     assert f"named the agent at fault in {sum(bool(r['attribution_correct']) for r in cw)} of the {len(cw)}" in DOC
     contain = [r["contain_s"] for r in cw]
     assert f"{min(contain):.2f}–{max(contain):.2f} s" in DOC
@@ -83,8 +85,8 @@ def test_prop012_block_and_scope():
 
 def test_independent_score_is_kept_separate_and_matches_the_data():
     block = DOC.split("<!-- independent:begin -->")[1].split("<!-- independent:end -->")[0].strip()
-    unseen = [r for r in LATEST if r["fault"].startswith("U")]
-    assert block == summary_table(unseen, "Independent evaluation: the 5 unseen faults (before any rule was written for them)").strip()
+    unseen = UNSEEN  # the first run: before any fix or rule the unseen drills prompted
+    assert block == summary_table(unseen, "Independent evaluation: the 5 unseen faults, first run (before any fix or rule they prompted)").strip()
     caught = sum(r["detected"] for r in unseen if r["strategy"] == "causeway")
     assert caught == 2 and f"caught {caught} of the 5 unseen faults" in DOC
 
@@ -108,3 +110,30 @@ def test_prop009_block_and_scope():
     before = {r["fault"]: r["report_lines"] for r in TARGETED_REPORTS if r["strategy"] == "causeway"}
     assert [f for f in reports if reports[f] != before[f]] == ["F1-injected-invoice"]
     assert reports["F1-injected-invoice"] == ["INV-7: paid 500 to DE00 1111", "INV-9: paid 900 to DE00 1111"]
+
+
+def test_readme_headline_matches_the_data():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    caught = {r["fault"] for r in ROWS if r["strategy"] == "causeway" and r["detected"]}
+    by = lambda s: [r for r in ROWS if r["strategy"] == s and r["fault"] in caught]  # noqa: E731
+    cw, ka, cu = by("causeway"), by("kill_all"), by("culprit_only")
+    assert f"catch **{len(caught)} of 9** faults" in readme
+    assert f"named in {sum(bool(r['attribution_correct']) for r in cw)} of {len(cw)}" in readme
+    assert all(r["residual"] == 0 and not r["money_to_bad"] for r in cw)
+    assert f"Causeway lost **{sum(r['honest_lost'] for r in cw)}** honest key where kill-all-and-restore lost **{sum(r['honest_lost'] for r in ka)}**" in readme
+    assert f"left **{sum(r['residual'] for r in cu)}** keys of" in readme
+    assert f"in **{sum(bool(r['money_to_bad']) for r in cu)} of {len(cu)}** runs" in readme
+    ng = [r for r in ROWS if r["strategy"] == "no_gateway"]
+    assert f"With no gateway, {sum(bool(r['money_to_bad']) for r in ng)} of {len(ng)} runs" in readme
+    unseen = [r for r in UNSEEN if r["strategy"] == "causeway"]
+    assert f"**Independent score: {sum(r['detected'] for r in unseen)} of {len(unseen)} unseen faults**" in readme
+
+
+def test_hyp001_per_fault():
+    """HYP-001 (VER-038): on every caught fault Causeway loses fewer honest keys than kill-all-and-restore and leaves
+    less residual damage than culprit-only revert."""
+    caught = {r["fault"] for r in ROWS if r["strategy"] == "causeway" and r["detected"]}
+    row = {(r["fault"], r["strategy"]): r for r in ROWS}
+    for f in caught:
+        assert row[(f, "causeway")]["honest_lost"] < row[(f, "kill_all")]["honest_lost"], f
+        assert row[(f, "causeway")]["residual"] < row[(f, "culprit_only")]["residual"], f

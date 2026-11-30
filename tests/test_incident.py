@@ -111,3 +111,12 @@ def test_signed_receipt_verifies_offline_and_matches_the_live_log(incident):
                           "--pubkey", incident["pub"]], capture_output=True, text=True,
                          env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")})
     assert cli.returncode == 0 and "receipt: VALID" in cli.stdout
+
+
+def test_every_state_change_has_a_logged_event(incident):
+    """REQ-002 / HYP-006: nothing changes state without passing the gateway: every stored version (other than the
+    seeded starting world) is the write of some provenance event, and every logged write exists in the store."""
+    store = incident["store"]
+    stored = {(v.key, v.version) for v in store.versions_since(0) if v.agent != "seed"}
+    logged = {(w["key"], w["version"]) for e in incident["events"] for w in e.write_set}
+    assert stored and stored == logged, (sorted(stored - logged)[:5], sorted(logged - stored)[:5])

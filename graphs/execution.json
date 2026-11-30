@@ -1,19 +1,19 @@
 {
   "graph": "execution",
-  "version": 57,
+  "version": 59,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
       "id": "PH-0",
       "type": "phase",
       "label": "Framework initialisation",
-      "status": "active"
+      "status": "verified"
     },
     {
       "id": "PH-1",
       "type": "phase",
       "label": "Network and gateway",
-      "status": "proposed",
+      "status": "verified",
       "evidence": [
         "FACT-002"
       ]
@@ -22,7 +22,7 @@
       "id": "PH-2",
       "type": "phase",
       "label": "Detection and undo",
-      "status": "proposed",
+      "status": "verified",
       "evidence": [
         "FACT-002"
       ]
@@ -31,7 +31,7 @@
       "id": "PH-3",
       "type": "phase",
       "label": "Fault drills and measurement",
-      "status": "proposed",
+      "status": "verified",
       "evidence": [
         "FACT-002"
       ]
@@ -345,7 +345,6 @@
       "label": "Fault injector, detector-author faults and unseen-fault slot (teammate faults: TASK-304)",
       "status": "done",
       "attrs": {
-        "blocked_reason": "Injector and unseen-fault slot built and verified (VER-028); waiting for fault specs written by a teammate who did not build the detectors (faults/unseen/, ASM-010)",
         "verified_by": [
           "VER-028"
         ]
