@@ -43,6 +43,6 @@
   "orphan_ok_types": [],
   "reconcile": {
     "scan_dirs": ["src", "tests", "framework", ".claude"],
-    "ignore": ["__pycache__", ".pyc", ".tmp"]
+    "ignore": ["__pycache__", ".pyc", ".tmp", ".claude/worktrees/"]
   }
 }
