@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 55,
+  "version": 57,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -583,6 +583,26 @@
         "docs/results/prop009-2026-11-30.json",
         "docs/results/targeted-reports-2026-11-29.json"
       ]
+    },
+    {
+      "id": "TASK-310",
+      "type": "task",
+      "status": "done",
+      "label": "Drill runner waits for every gateway endpoint; flags runs that never reached it",
+      "description": "run_network.py starts agents only after every /agents/<a>/mcp endpoint is served (bounded --ready-timeout, clear error); a run whose round-1 turns all failed to connect exits 1, so faults.py run-all records exit 1 and the scorer skips it.",
+      "evidence": [
+        "VER-036",
+        "HYP-008"
+      ],
+      "paths": [
+        "network/run_network.py",
+        "tests/test_run_network.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-037"
+        ]
+      }
     }
   ],
   "edges": [
@@ -1230,6 +1250,21 @@
       "source": "TASK-309",
       "target": "REQ-018",
       "relation": "verifies"
+    },
+    {
+      "source": "TASK-310",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-310",
+      "target": "TASK-102",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-310",
+      "target": "COMP-reference-network",
+      "relation": "implements"
     }
   ]
 }
