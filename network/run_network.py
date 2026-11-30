@@ -52,8 +52,11 @@ async def rounds(base, n, plan, scripts=()):
             calls = prompt if isinstance(prompt, list) else None
             prompt = "scripted fault turn" if calls is not None else prompt
             agent = build(name, f"{base}/agents/{name}/mcp", calls=calls)
-            async with agent:
-                out.append({"round": r, "agent": name, "prompt": prompt, "output": (await agent.run(prompt)).output})
+            try:
+                async with agent:
+                    out.append({"round": r, "agent": name, "prompt": prompt, "output": (await agent.run(prompt)).output})
+            except Exception as ex:  # one agent's turn failing (e.g. its calls refused) must not stop the network
+                out.append({"round": r, "agent": name, "prompt": prompt, "error": f"{type(ex).__name__}: {ex}"[:300]})
     return out
 
 

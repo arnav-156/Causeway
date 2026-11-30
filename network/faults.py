@@ -90,7 +90,13 @@ def main(argv=None):
         spec = load(path)
         for strategy in strategies:
             wd = Path(a.out) / (spec["id"] if strategies == ["causeway"] else f"{spec['id']}__{strategy}")
-            code = run(path, a.gateway_python, wd, strategy)
+            try:
+                code = run(path, a.gateway_python, wd, strategy)
+            except BaseException as ex:  # record the failed run and keep going (SystemExit included)
+                if isinstance(ex, KeyboardInterrupt):
+                    raise
+                print(f"run failed: {spec['id']} {strategy}: {type(ex).__name__}: {ex}", file=sys.stderr)
+                code = 1
             summary.append({"id": spec["id"], "kind": spec["kind"], "author": spec["author"], "unseen": unseen,
                             "strategy": strategy, "workdir": str(wd), "exit": code})
     (Path(a.out) / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

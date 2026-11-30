@@ -1,5 +1,5 @@
 {
-  "version": 32,
+  "version": 34,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1824,6 +1824,39 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q tests/test_attribution.py; upstream-check mutant; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
         "result": "5 passed in 1.67s; mutant: 1 failed, 4 passed; 36 runs exit 0, fault_happened all 36, changed rows F3/U2 x causeway/culprit_only only (docs/RESULTS.md prop012 block); test_results_doc 7 passed; full suite 228 passed in 247.22s",
+        "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-019",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-29",
+      "refs": [
+        "VER-030",
+        "TASK-308",
+        "REQ-004",
+        "REQ-017",
+        "ASM-011"
+      ],
+      "statement": "Add three deterministic consistency rules for the fault classes the unseen drills exposed: duplicate_invoice (a new invoice with the same vendor and amount as an existing live one), report_matches_ledger (a 'paid' report line needs a matching payment record) and payment_requires_approval (a payment for an invoice needs a prior approval message from records, checked against message history). Contamination policy: these rules were written after seeing U1, U3 and U4, so those faults are no longer unseen; the last independent result (2 of 5 unseen faults caught, docs/results/latest-2026-11-29.json) stays the reported independent score, results after this change are labelled 'targeted, not independent', and a fresh unseen set is needed for a new independent score.",
+      "rationale": "User decision 2026-11-29 ('Add detectors'). Rules are workflow-specific to the reference network and configured in its config, not hard-coded to the fault specs."
+    },
+    {
+      "id": "VER-035",
+      "kind": "verified_outcome",
+      "created": "2026-11-29",
+      "refs": [
+        "TASK-308",
+        "REQ-004",
+        "REQ-017",
+        "DEC-019"
+      ],
+      "statement": "ConsistencyDetector added (src/causeway/detectors.py; configured in network/config.json): duplicate_invoice, report_matches_ledger (new 'paid' report lines need a matching payment), payment_requires_approval (approval message from records in mailbox history). Unit tests cover each rule, approval from history after undo, only-new report lines; a clean network run still raises no alerts. All 36 drills re-run (docs/results/targeted-2026-11-29.*): Causeway now catches 8 of 9 faults (F4 still missed by design); U1, U3, U4 caught with correct attribution, residual 0, no bad money; on the 8 caught faults Causeway loses 1 honest key (U2's second split invoice flagged as duplicate) vs 22 for kill-all; built-in faults F1-F4 unchanged. Per DEC-019 U1/U3/U4 are no longer unseen: docs/RESULTS.md keeps the independent score (2 of 5 unseen faults, from latest-2026-11-29.json) in a generated block separate from the targeted results. Also found and fixed during the drills: (1) harness - an agent whose calls were refused twice in one turn crashed the whole run-all batch (pydantic retry limit); agent turns and runs now fail soft and are recorded; (2) task graph - the follow-up tasks TASK-305..308 had been chained with artificial blocked_by edges that made impact analysis link unrelated nodes (test_impact_follows_semantics failed); each now depends on the task that built the component it changes.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py tests/test_reference_network.py -k 'no_alerts or consistency or duplicate or approval or ledger'; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
+        "result": "test_detectors 24 passed in 3.04s; clean-run no-alert 1 passed; 36 runs exit 0 (after harness fix), fault_happened all 36; causeway caught 8/9, attribution 8/8, residual 0, bad money 0, honest lost 1; test_results_doc 9 passed; full suite 233 passed in 249.48s",
         "date": "2026-11-29",
         "passed": true
       }

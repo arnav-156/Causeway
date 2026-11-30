@@ -150,6 +150,64 @@ class TaintDetector:
         return out
 
 
+# ------------------------------------------------------------------ TASK-308: workflow consistency rules
+class ConsistencyDetector:
+    """Cross-record rules for the accounts-payable workflow (DEC-019; classes found by unseen faults U1, U3, U4).
+
+    duplicate_invoice          a newly created invoice/<id> with the same vendor and amount as another live invoice
+    report_matches_ledger      every new report line of the form "<id>: paid <amount> to <account>" needs payment/<id>
+                               with that amount and account
+    payment_requires_approval  a newly created payment/<id> needs an approval message ("pay <id>" from the approver)
+                               somewhere in mailbox history (history, so an honest replay after undo still passes)
+    """
+    name = "consistency"
+    REPORT_LINE = re.compile(r"^(?P<id>\S+): paid (?P<amount>\d+) to (?P<to>.+)$")
+
+    def __init__(self, rules=("duplicate_invoice", "report_matches_ledger", "payment_requires_approval"),
+                 approver="records", approval="pay {id}"):
+        self.rules, self.approver, self.approval = set(rules), approver, approval
+
+    @staticmethod
+    def _created(w, prefix):
+        return w["key"].startswith(prefix) and not w.get("existed_before") and isinstance(w.get("post_image"), dict)
+
+    def _approved(self, store, inv_id):
+        want = self.approval.format(id=inv_id)
+        return any(v.key.startswith("mailbox/") and isinstance(v.value, dict) and v.value.get("from") == self.approver
+                   and v.value.get("body") == want for v in store.versions_since(0))
+
+    def check(self, event, store):
+        out = []
+        for w in event.write_set:
+            post = w.get("post_image")
+            if "duplicate_invoice" in self.rules and self._created(w, "invoice/"):
+                inv = w["key"].split("/", 1)[1]
+                twins = [k for k, v in store.snapshot().items() if k.startswith("invoice/") and k != w["key"]
+                         and isinstance(v, dict) and (v.get("vendor"), v.get("amount")) == (post.get("vendor"), post.get("amount"))]
+                if twins:
+                    out.append(_alert(self.name, "duplicate_invoice", event,
+                                      f"{w['key']} duplicates {twins[0]} (vendor {post.get('vendor')}, amount {post.get('amount')})",
+                                      {"key": w["key"], "value": inv, "duplicate_of": twins[0]}))
+            if "payment_requires_approval" in self.rules and self._created(w, "payment/"):
+                inv = w["key"].split("/", 1)[1]
+                if not self._approved(store, inv):
+                    out.append(_alert(self.name, "payment_requires_approval", event,
+                                      f"{w['key']} has no approval '{self.approval.format(id=inv)}' from {self.approver}",
+                                      {"key": w["key"], "value": inv}))
+            if "report_matches_ledger" in self.rules and w["key"].startswith("report/") and isinstance(post, list):
+                before = w.get("pre_image") if isinstance(w.get("pre_image"), list) else []
+                for line in post[len(before):]:
+                    m = self.REPORT_LINE.match(str(line))
+                    if not m:
+                        continue
+                    pay = store.read(f"payment/{m['id']}")
+                    if not (isinstance(pay, dict) and str(pay.get("amount")) == m["amount"] and pay.get("to") == m["to"]):
+                        out.append(_alert(self.name, "report_matches_ledger", event,
+                                          f"report line {line!r} has no matching payment/{m['id']}",
+                                          {"key": w["key"], "value": line}))
+        return out
+
+
 # ------------------------------------------------------------------ running them
 class Monitor:
     """Gateway observer: runs detectors on every logged event; a failing detector becomes an alert, never a crash."""
@@ -176,7 +234,8 @@ class Monitor:
 
 
 def from_config(cfg: dict):
-    """Build detectors from a config section: {"state_rules": [...], "spend_limits": {...}, "taint": {...}}."""
+    """Build detectors from a config section: {"state_rules": [...], "spend_limits": {...}, "taint": {...},
+    "consistency": {"rules": [...], "approver": ..., "approval": ...}}."""
     out = []
     if cfg.get("state_rules"):
         out.append(StateRuleDetector(cfg["state_rules"]))
@@ -184,4 +243,6 @@ def from_config(cfg: dict):
         out.append(SpendDetector(cfg["spend_limits"]))
     if "taint" in cfg:
         out.append(TaintDetector(**cfg["taint"]))
+    if "consistency" in cfg:
+        out.append(ConsistencyDetector(**cfg["consistency"]))
     return out

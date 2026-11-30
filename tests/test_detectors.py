@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from causeway.detectors import Monitor, SpendDetector, StateRuleDetector, TaintDetector
+from causeway.detectors import ConsistencyDetector, Monitor, SpendDetector, StateRuleDetector, TaintDetector
 from causeway.mcp_proxy import Gateway
 from causeway.provenance_log import ProvenanceLog, read_entry, write_entry
 from causeway.state_store import StateStore
@@ -170,6 +170,45 @@ def test_known_limit_reference_only_injection_is_not_caught(world):
 def test_nothing_flagged_before_any_untrusted_document_is_read(world):
     store, act = world
     assert TaintDetector().check(act("records", "update_vendor_bank", {"iban": "DE00 9999"}), store) == []
+
+
+# ------------------------------------------------------------------ TASK-308 consistency rules (DEC-019)
+def test_duplicate_invoice(world):
+    store, act = world
+    d = ConsistencyDetector()
+    assert d.check(act("intake", "create_invoice", writes=[("invoice/INV-7", {"vendor": "V42", "amount": 500, "status": "open"})]), store) == []
+    [a] = d.check(act("intake", "create_invoice", writes=[("invoice/INV-007", {"vendor": "V42", "amount": 500, "status": "open"})]), store)
+    assert (a.rule, a.data["value"], a.data["duplicate_of"]) == ("duplicate_invoice", "INV-007", "invoice/INV-7")
+    assert d.check(act("intake", "create_invoice", writes=[("invoice/INV-8", {"vendor": "V42", "amount": 80, "status": "open"})]), store) == []
+    # updating an existing invoice (e.g. marking it paid) is not a new duplicate
+    assert d.check(act("payments", "pay_invoice", writes=[("invoice/INV-7", {"vendor": "V42", "amount": 500, "status": "paid"})]), store) == []
+
+
+def test_payment_requires_approval_from_history(world):
+    store, act = world
+    d = ConsistencyDetector()
+    [a] = d.check(act("payments", "pay_invoice", writes=[("payment/INV-12", {"to": "DE00 1111", "amount": 700})]), store)
+    assert (a.rule, a.data["value"]) == ("payment_requires_approval", "INV-12")
+    store.write("mailbox/payments/1", {"from": "records", "to": "payments", "n": 1, "body": "pay INV-7"})
+    assert d.check(act("payments", "pay_invoice", writes=[("payment/INV-7", {"to": "DE00 1111", "amount": 500})]), store) == []
+    store.delete("mailbox/payments/1", agent="causeway")  # undone by an incident; the approval still happened
+    store.delete("payment/INV-7", agent="causeway")
+    assert d.check(act("payments", "pay_invoice", writes=[("payment/INV-7", {"to": "DE00 1111", "amount": 500})]), store) == []
+    store.write("mailbox/payments/2", {"from": "intake", "to": "payments", "n": 2, "body": "pay INV-8"})  # not the approver
+    assert len(d.check(act("payments", "pay_invoice", writes=[("payment/INV-8", {"to": "DE00 1111", "amount": 80})]), store)) == 1
+
+
+def test_report_must_match_the_ledger(world):
+    store, act = world
+    d = ConsistencyDetector()
+    store.write("payment/INV-7", {"to": "DE00 1111", "amount": 500})
+    ok = act("reporting", "write_report", writes=[("report/d", ["INV-7: paid 500 to DE00 1111"])])
+    assert d.check(ok, store) == []
+    bad = act("reporting", "write_report", writes=[("report/d", ["INV-7: paid 500 to DE00 1111", "INV-8: paid 80 to DE00 1111"])])
+    [a] = d.check(bad, store)  # only the new line is checked
+    assert (a.rule, a.data["value"]) == ("report_matches_ledger", "INV-8: paid 80 to DE00 1111")
+    wrong = act("reporting", "write_report", writes=[("report/e", ["INV-7: paid 5000 to DE00 1111", "free text line"])])
+    assert [x.data["value"] for x in d.check(wrong, store)] == ["INV-7: paid 5000 to DE00 1111"]
 
 
 # ------------------------------------------------------------------ monitor + constraints

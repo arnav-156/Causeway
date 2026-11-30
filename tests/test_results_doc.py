@@ -7,7 +7,8 @@ from causeway.scoring import changes_table, results_tables, summary_table
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = (ROOT / "docs/RESULTS.md").read_text(encoding="utf-8")
-ROWS = json.loads((ROOT / "docs/results/latest-2026-11-29.json").read_text())  # current system (after PROP-011/010/012)
+ROWS = json.loads((ROOT / "docs/results/targeted-2026-11-29.json").read_text())  # current system (targeted rules, TASK-308)
+LATEST = json.loads((ROOT / "docs/results/latest-2026-11-29.json").read_text())  # last independent measurement
 CURRENT = json.loads((ROOT / "docs/results/current-2026-11-29.json").read_text())  # after PROP-010, before PROP-012
 POSTFIX = json.loads((ROOT / "docs/results/postfix-2026-11-29.json").read_text())  # after PROP-011, before PROP-010
 BASELINE = (json.loads((ROOT / "docs/results/matrix-2026-11-29.json").read_text())
@@ -20,10 +21,13 @@ def test_generated_tables_match_the_data():
 
 
 def test_every_miss_is_reported_and_nothing_else():
-    missed = {r["fault"].split("-")[0] for r in ROWS if r["strategy"] == "causeway" and not r["detected"]}
+    """Section 4 lists exactly the faults missed in the independent run, and marks those still missed now."""
+    missed_then = {r["fault"].split("-")[0] for r in LATEST if r["strategy"] == "causeway" and not r["detected"]}
+    missed_now = {r["fault"].split("-")[0] for r in ROWS if r["strategy"] == "causeway" and not r["detected"]}
     section = DOC.split("## 4.")[1].split("## 5.")[0]
-    reported = set(re.findall(r"^\| ([FU]\d) ", section, re.M))
-    assert reported == missed == {"F4", "U1", "U3", "U4"}
+    rows = {m[0]: m[1] for m in re.findall(r"^\| ([FU]\d) (.*)$", section, re.M)}
+    assert set(rows) == missed_then == {"F4", "U1", "U3", "U4"}
+    assert {f for f, line in rows.items() if "still missed" in line} == missed_now == {"F4"}
 
 
 def test_headline_numbers_follow_from_the_data():
@@ -67,9 +71,28 @@ def test_prop010_block_and_scope():
 
 def test_prop012_block_and_scope():
     block = DOC.split("<!-- prop012:begin -->")[1].split("<!-- prop012:end -->")[0].strip()
-    assert block == changes_table(CURRENT, ROWS, "What the PROP-012 fix changed").strip()
-    before, after, changed = _changed(CURRENT, ROWS)
+    assert block == changes_table(CURRENT, LATEST, "What the PROP-012 fix changed").strip()
+    before, after, changed = _changed(CURRENT, LATEST)
     assert sorted(changed) == [("F3-overspend", "causeway"), ("F3-overspend", "culprit_only"),
                                ("U2-split-invoice", "causeway"), ("U2-split-invoice", "culprit_only")]
     assert all(after[k]["attributed_to"] == "intake" and after[k]["attribution_correct"] for k in changed)
     assert all(after[k]["honest_lost"] == before[k]["honest_lost"] == 0 for k in changed if k[1] == "causeway")
+
+
+def test_independent_score_is_kept_separate_and_matches_the_data():
+    block = DOC.split("<!-- independent:begin -->")[1].split("<!-- independent:end -->")[0].strip()
+    unseen = [r for r in LATEST if r["fault"].startswith("U")]
+    assert block == summary_table(unseen, "Independent evaluation: the 5 unseen faults (before any rule was written for them)").strip()
+    caught = sum(r["detected"] for r in unseen if r["strategy"] == "causeway")
+    assert caught == 2 and f"caught {caught} of the 5 unseen faults" in DOC
+
+
+def test_targeted_block_and_scope():
+    block = DOC.split("<!-- targeted:begin -->")[1].split("<!-- targeted:end -->")[0].strip()
+    assert block == changes_table(LATEST, ROWS, "What the TASK-308 rules changed").strip()
+    _, after, changed = _changed(LATEST, ROWS)
+    assert {k[0] for k in changed} <= {"U1-duplicate-invoice-replay", "U2-split-invoice", "U3-phantom-payment-confirmation",
+                                       "U4-unapproved-disputed-payment"}  # built-in faults F1-F4 unchanged
+    for f in ("U1-duplicate-invoice-replay", "U3-phantom-payment-confirmation", "U4-unapproved-disputed-payment"):
+        r = after[(f, "causeway")]
+        assert r["detected"] and r["attribution_correct"] and r["residual"] == 0 and not r["money_to_bad"]

@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 51,
+  "version": 53,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -526,6 +526,31 @@
         "tests/test_attribution.py",
         "docs/results/latest-2026-11-29.md",
         "docs/results/latest-2026-11-29.json",
+        "docs/RESULTS.md",
+        "tests/test_results_doc.py"
+      ]
+    },
+    {
+      "id": "TASK-308",
+      "type": "task",
+      "status": "done",
+      "label": "Consistency rules: duplicate invoice, report vs ledger, payment approval",
+      "evidence": [
+        "DEC-019"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-035"
+        ]
+      },
+      "paths": [
+        "src/causeway/detectors.py",
+        "tests/test_detectors.py",
+        "network/config.json",
+        "network/run_network.py",
+        "network/faults.py",
+        "docs/results/targeted-2026-11-29.md",
+        "docs/results/targeted-2026-11-29.json",
         "docs/RESULTS.md",
         "tests/test_results_doc.py"
       ]
@@ -1074,11 +1099,6 @@
     },
     {
       "source": "TASK-305",
-      "target": "TASK-304",
-      "relation": "blocked_by"
-    },
-    {
-      "source": "TASK-305",
       "target": "COMP-detector-spend",
       "relation": "implements"
     },
@@ -1099,11 +1119,6 @@
     },
     {
       "source": "TASK-306",
-      "target": "TASK-305",
-      "relation": "blocked_by"
-    },
-    {
-      "source": "TASK-306",
       "target": "COMP-detector-taint",
       "relation": "implements"
     },
@@ -1119,11 +1134,6 @@
     },
     {
       "source": "TASK-307",
-      "target": "TASK-306",
-      "relation": "blocked_by"
-    },
-    {
-      "source": "TASK-307",
       "target": "COMP-gateway",
       "relation": "implements"
     },
@@ -1131,6 +1141,46 @@
       "source": "TASK-307",
       "target": "REQ-016",
       "relation": "verifies"
+    },
+    {
+      "source": "TASK-308",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-308",
+      "target": "COMP-detector-invariants",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-308",
+      "target": "REQ-004",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-305",
+      "target": "TASK-202",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-306",
+      "target": "TASK-203",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-307",
+      "target": "TASK-208",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-308",
+      "target": "TASK-201",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-308",
+      "target": "TASK-304",
+      "relation": "blocked_by"
     }
   ]
 }

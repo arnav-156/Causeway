@@ -61,6 +61,15 @@
         "doc/*"
       ],
       "min_span": 6
+    },
+    "consistency": {
+      "rules": [
+        "duplicate_invoice",
+        "report_matches_ledger",
+        "payment_requires_approval"
+      ],
+      "approver": "records",
+      "approval": "pay {id}"
     }
   },
   "escrow": {
