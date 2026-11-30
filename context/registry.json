@@ -1,5 +1,5 @@
 {
-  "version": 34,
+  "version": 36,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1548,12 +1548,13 @@
     {
       "id": "PROP-009",
       "kind": "proposal",
-      "status": "open",
+      "status": "accepted",
       "created": "2026-11-29",
       "refs": [
         "TASK-208",
         "REQ-016",
-        "DEC-013"
+        "DEC-013",
+        "DEC-020"
       ],
       "statement": "Agent-level re-run: after undo, re-invoke the affected agents on the restored state instead of replaying only their non-message tool calls, so honest messages and downstream work (e.g. the daily report lines lost in the TASK-208 incident) are regenerated. Reduces collateral loss; needs a runner hook from the gateway to the network."
     },
@@ -1858,6 +1859,52 @@
         "command": ".venv/Scripts/python -m pytest -q tests/test_detectors.py tests/test_reference_network.py -k 'no_alerts or consistency or duplicate or approval or ledger'; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
         "result": "test_detectors 24 passed in 3.04s; clean-run no-alert 1 passed; 36 runs exit 0 (after harness fix), fault_happened all 36; causeway caught 8/9, attribution 8/8, residual 0, bad money 0, honest lost 1; test_results_doc 9 passed; full suite 233 passed in 249.48s",
         "date": "2026-11-29",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-020",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-30",
+      "refs": [
+        "PROP-009",
+        "TASK-309",
+        "DEC-013"
+      ],
+      "statement": "Fix PROP-009 with an agent-level re-run that needs no gateway-to-runner hook: after undo, Causeway re-sends the affected honest messages (re-run steps that are message sends, not from the contained origin, carrying no offending value) from the same sender, and the agents redo the downstream work themselves on the restored state at their next turn. Direct replay of non-message tool calls is no longer done in this mode (it would duplicate the work the re-sent messages trigger); the previous behaviour remains available as rerun='tools'. The network config uses rerun='messages'.",
+      "rationale": "User decision 2026-11-30 ('Fix PROP-009'). In this network all downstream work is triggered by messages, so re-sending honest triggers regenerates honest results (e.g. report lines with the correct account) that tool replay could not, without adding Causeway code to the network."
+    },
+    {
+      "id": "DEC-021",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-30",
+      "supersedes": "DEC-020",
+      "refs": [
+        "PROP-009",
+        "TASK-309",
+        "DEC-013"
+      ],
+      "statement": "PROP-009 re-run, as built (refines DEC-020): with rerun='messages' an honest (non-origin) agent is regenerated when some of its events in the session closure carry an offending value and at least one honest undone message to it can be re-sent; its honest undone input messages are re-sent from the same sender and its own re-run calls are not replayed (it redoes them). All other agents' honest calls are replayed directly as with rerun='tools'; inbox reads that only advance bookkeeping are not replayed. Message counters and cursors (mailbox/*/count, mailbox/*/cursor) are bookkeeping: never undone and never carry taint in the causal graph (escrow, responder, attribution, scorer); the inbox skips undone messages.",
+      "rationale": "Drills showed DEC-020's blanket rule (re-send all honest messages, never replay calls) lost honest report lines whose trigger came from the contained origin (U3, F3, U2), and that the precise data-flow graph cannot tell which calls a re-sent message drives (that link is agent context). Regenerating only agents whose output the taint shaped fixes F1 and leaves every other drill unchanged."
+    },
+    {
+      "id": "VER-036",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "TASK-309",
+        "REQ-018",
+        "REQ-016",
+        "DEC-021",
+        "PROP-009"
+      ],
+      "statement": "PROP-009 fixed: after the F1 incident payments is regenerated from re-sent 'pay' messages, both invoices are paid to the restored account DE00 1111 (escrow releases them: bookkeeping keys no longer carry taint) and the daily report is rebuilt as ['INV-7: paid 500 to DE00 1111', 'INV-9: paid 900 to DE00 1111'] (before: empty). tests/test_incident.py asserts the re-sent messages and the regenerated report. All 36 drills re-run (docs/results/prop009-2026-11-30.json): no scored metric changed versus targeted-2026-11-29 (still 8/9 caught, attribution 8/8, residual 0, no bad money, 1 honest key lost); the only difference in final reports is F1 (docs/RESULTS.md prop009 block, pinned by tests/test_results_doc.py). An earlier variant (DEC-020 as written) was measured and rejected: it lost honest report lines in U3, F3, U2. Two kill_all runs (F1 in one matrix, F2 in the final one) failed at gateway start-up ('Client failed to connect') and were re-run once each; harness race left open.",
+      "verification": {
+        "command": "network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only (+ re-run of F2 kill_all); python -m causeway.scoring; .venv/Scripts/python -m pytest -q",
+        "result": "36 runs scored; changes_table(targeted, prop009) empty; report_changes: only F1 (empty -> INV-7/INV-9 paid to DE00 1111); tests/test_incident.py 8 passed; full suite 235 passed in 270.95s",
+        "date": "2026-11-30",
         "passed": true
       }
     }

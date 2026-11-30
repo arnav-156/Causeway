@@ -19,6 +19,7 @@ import fnmatch
 from dataclasses import dataclass
 
 from causeway.causal_graph import CausalGraph
+from causeway.mailbox_server import BOOKKEEPING
 
 
 @dataclass
@@ -57,7 +58,7 @@ class Escrow:
         if not seeds:
             return set(), set()
         agent_events = [e for e in self.log.events() if e.agent != "causeway"]  # Causeway's own effects never spread taint
-        closure = CausalGraph(agent_events).closure(seeds, "session")
+        closure = CausalGraph(agent_events, BOOKKEEPING).closure(seeds, "session")
         return set(closure.events), set(seeds)
 
     def tick(self, store, *, force=False):

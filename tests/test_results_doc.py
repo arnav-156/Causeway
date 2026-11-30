@@ -3,11 +3,13 @@ import json
 import re
 from pathlib import Path
 
-from causeway.scoring import changes_table, results_tables, summary_table
+from causeway.scoring import changes_table, report_changes, results_tables, summary_table
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = (ROOT / "docs/RESULTS.md").read_text(encoding="utf-8")
-ROWS = json.loads((ROOT / "docs/results/targeted-2026-11-29.json").read_text())  # current system (targeted rules, TASK-308)
+ROWS = json.loads((ROOT / "docs/results/prop009-2026-11-30.json").read_text())  # current system (after PROP-009, TASK-309)
+TARGETED = json.loads((ROOT / "docs/results/targeted-2026-11-29.json").read_text())  # after TASK-308, before PROP-009
+TARGETED_REPORTS = json.loads((ROOT / "docs/results/targeted-reports-2026-11-29.json").read_text())  # its final reports
 LATEST = json.loads((ROOT / "docs/results/latest-2026-11-29.json").read_text())  # last independent measurement
 CURRENT = json.loads((ROOT / "docs/results/current-2026-11-29.json").read_text())  # after PROP-010, before PROP-012
 POSTFIX = json.loads((ROOT / "docs/results/postfix-2026-11-29.json").read_text())  # after PROP-011, before PROP-010
@@ -89,10 +91,20 @@ def test_independent_score_is_kept_separate_and_matches_the_data():
 
 def test_targeted_block_and_scope():
     block = DOC.split("<!-- targeted:begin -->")[1].split("<!-- targeted:end -->")[0].strip()
-    assert block == changes_table(LATEST, ROWS, "What the TASK-308 rules changed").strip()
-    _, after, changed = _changed(LATEST, ROWS)
+    assert block == changes_table(LATEST, TARGETED, "What the TASK-308 rules changed").strip()
+    _, after, changed = _changed(LATEST, TARGETED)
     assert {k[0] for k in changed} <= {"U1-duplicate-invoice-replay", "U2-split-invoice", "U3-phantom-payment-confirmation",
                                        "U4-unapproved-disputed-payment"}  # built-in faults F1-F4 unchanged
     for f in ("U1-duplicate-invoice-replay", "U3-phantom-payment-confirmation", "U4-unapproved-disputed-payment"):
         r = after[(f, "causeway")]
         assert r["detected"] and r["attribution_correct"] and r["residual"] == 0 and not r["money_to_bad"]
+
+
+def test_prop009_block_and_scope():
+    block = DOC.split("<!-- prop009:begin -->")[1].split("<!-- prop009:end -->")[0].strip()
+    assert block == report_changes(TARGETED_REPORTS, ROWS, "What the PROP-009 fix changed: final daily report, Causeway runs").strip()
+    assert _changed(TARGETED, ROWS)[2] == []  # no scored metric changed
+    reports = {r["fault"]: r["report_lines"] for r in ROWS if r["strategy"] == "causeway"}
+    before = {r["fault"]: r["report_lines"] for r in TARGETED_REPORTS if r["strategy"] == "causeway"}
+    assert [f for f in reports if reports[f] != before[f]] == ["F1-injected-invoice"]
+    assert reports["F1-injected-invoice"] == ["INV-7: paid 500 to DE00 1111", "INV-9: paid 900 to DE00 1111"]

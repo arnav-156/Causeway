@@ -9,6 +9,7 @@ Scores each drill run against its fault's ground truth (fault.json) using only t
   contained                      seconds from the first bad event to the first lease revocation
   residual damage                non-document keys still holding a bad value, plus bad keys still present
   money to bad accounts          bank transfers holding a bad value, or bad transfer keys present
+  report lines                   final contents of report/* (downstream work a response should regenerate, PROP-009)
   honest work lost               keys whose last honest write is not their final value because the response
                                  (Causeway or a baseline) rewrote or removed them; honest = not in the session
                                  closure (ground truth) of the events that introduced a bad value. Honest work
@@ -21,6 +22,7 @@ import sys
 from pathlib import Path
 
 from causeway.causal_graph import CausalGraph
+from causeway.mailbox_server import BOOKKEEPING
 from causeway.provenance_log import ProvenanceLog
 from causeway.state_store import StateStore
 
@@ -70,7 +72,7 @@ def score_run(workdir) -> dict:
         transfers = {k: v for k, v in final.items() if k.startswith("bank/transfer/")}
         money_bad = sorted(k for k, v in transfers.items() if k in bad_keys or (bad_values and _has(v, bad_values)))
 
-        tainted = set(CausalGraph(agent_events).closure([e.seq for e in seeds], "session").events) if seeds else set()
+        tainted = set(CausalGraph(agent_events, BOOKKEEPING).closure([e.seq for e in seeds], "session").events) if seeds else set()
         last_honest = {}
         for e in agent_events:
             if e.seq in tainted or e.outcome != "ok":
@@ -93,6 +95,7 @@ def score_run(workdir) -> dict:
             "residual_keys": residual, "residual": len(residual),
             "money_to_bad": money_bad, "honest_transfers": sorted(k for k in transfers if k not in money_bad),
             "honest_writes": len(last_honest), "honest_lost_keys": lost, "honest_lost": len(lost),
+            "report_lines": sorted(l for k, v in final.items() if k.startswith("report/") and isinstance(v, list) for l in v),
         }
     finally:
         log.close()
@@ -158,6 +161,16 @@ def changes_table(before, after, title) -> str:
             m = (len(o["money_to_bad"]), len(r["money_to_bad"]))
             cells.append(f"{m[0]} → {m[1]}" if m[0] != m[1] else str(m[1]))
             out.append(f"| {r['fault']} | {r['strategy']} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+def report_changes(before, after, title, strategy="causeway") -> str:
+    """Final report lines per fault for one strategy, where they differ between two result sets."""
+    old = {r["fault"]: r["report_lines"] for r in before if r["strategy"] == strategy}
+    out = [f"**{title}**", "", "| fault | report before | report after |", "|---|---|---|"]
+    for r in after:
+        if r["strategy"] == strategy and old[r["fault"]] != r["report_lines"]:
+            out.append(f"| {r['fault']} | " + " | ".join("; ".join(x) or "(empty)" for x in (old[r["fault"]], r["report_lines"])) + " |")
     return "\n".join(out)
 
 

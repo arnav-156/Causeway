@@ -12,8 +12,10 @@ events have passed (0 = respond at once; more lets the fault spread first, as in
     (session reset), so its work from now on is not counted as tainted;
  4. undoes: plans over the session closure (residual damage first), applies it (conflicts skipped and
     reported, never guessed) and logs the restore writes as one 'causeway' effect event;
- 5. re-runs honest downstream steps by replaying their tool call through the gateway on the restored
-    state, unless the call is a message, came from the origin, or its arguments carry an offending value;
+ 5. re-runs honest downstream work: by default replays honest non-message tool calls on the restored state;
+    with rerun='messages' (PROP-009) an honest agent whose undone work carries an offending value is regenerated
+    instead: its honest input messages are re-sent and it redoes the work itself (other agents: replay as above);
+    never for the contained origin or calls carrying an offending value;
  After an incident its offending values stay blocked: `guard` (a Gateway guard) refuses any later call
  whose arguments carry one, so an agent finishing a turn on stale tainted context cannot re-spread it.
  6. writes a signed receipt (TASK-207) with alerts, attribution, closures, containment, undo, re-runs,
@@ -29,6 +31,7 @@ from pathlib import Path
 from causeway.mcp_proxy import Refused
 
 from causeway.causal_graph import CausalGraph
+from causeway.mailbox_server import BOOKKEEPING
 from causeway.provenance_log import write_entry
 from causeway.receipts import build_receipt
 from causeway.undo_planner import apply, plan
@@ -61,7 +64,7 @@ def attribute(alerts, events, store, untrusted=("doc/",)):
             values.add(d["key"].split("/", 1)[1].lower())
         if isinstance(d.get("amount"), (int, float)) and not isinstance(d.get("amount"), bool):
             values.add(str(d["amount"]))
-    upstream = {by_seq[s].agent for s in CausalGraph(events).ancestors(first.seq) if s in by_seq} | {first.agent}
+    upstream = {by_seq[s].agent for s in CausalGraph(events, BOOKKEEPING).ancestors(first.seq) if s in by_seq} | {first.agent}
     for e in events:
         if e.seq >= first.seq:
             break
@@ -75,17 +78,20 @@ def attribute(alerts, events, store, untrusted=("doc/",)):
 
 class Responder:
     def __init__(self, monitor, leases, escrow, signer, receipts_dir, *, delay_events=0, msg_tools=(),
-                 bookkeeping=("mailbox/*/cursor",), strategy="causeway"):
-        """bookkeeping: keys undo leaves alone (rewinding a read cursor would re-deliver messages whose work
-        the re-run step already redoes, so the work would be done twice).
+                 bookkeeping=BOOKKEEPING, strategy="causeway", rerun="tools", resend_tools=("send_message",)):
+        """bookkeeping: keys undo leaves alone. Rewinding a read cursor would re-deliver messages whose work the re-run
+        already redoes; rewinding a mailbox counter would give re-sent messages numbers readers have already passed.
         strategy: "causeway" (this module) or a TASK-302 baseline: "kill_all" (stop every agent, restore the
-        start-of-day snapshot) or "culprit_only" (revoke the culprit, revert only its own writes)."""
+        start-of-day snapshot) or "culprit_only" (revoke the culprit, revert only its own writes).
+        rerun: "tools" replays honest non-message tool calls on the restored state; "messages" (PROP-009) instead
+        re-sends the affected honest messages (resend_tools) so the agents redo the downstream work themselves."""
         self.monitor, self.leases, self.escrow, self.signer = monitor, leases, escrow, signer
         self.receipts_dir, self.delay, self.msg_tools = Path(receipts_dir), delay_events, set(msg_tools)
         self.handled, self.incidents, self._busy = 0, [], False
         self.bookkeeping = tuple(bookkeeping)
         self.blocked_values = set()
         self.strategy = strategy
+        self.rerun, self.resend_tools = rerun, set(resend_tools)
 
     def guard(self, agent, tool, args):
         """Gateway guard: refuse calls carrying a value an earlier incident identified as injected."""
@@ -125,7 +131,7 @@ class Responder:
         reason = f"incident: {alerts[0].rule} at event {alerts[0].seq}"
         revoked = self.leases.revoke(origin, reason)
         t_contain = time.time()
-        graph = CausalGraph(events)
+        graph = CausalGraph(events, self.bookkeeping)
         both = graph.both(seeds)
         reset = []
         for agent in sorted(set(both["session"].agents) - {origin}):
@@ -139,15 +145,34 @@ class Responder:
         log.append("causeway", "effect", tool="undo_apply", args={"incident": len(self.incidents) + 1},
                    write_set=[write_entry(v) for v in written])
 
+        steps = [by_seq[s.seq] for s in undo.steps if s.action == "re-run"]
+        offending = lambda e: any(s in _norm(json.dumps(e.args)) for s in spans)  # noqa: E731
+        # PROP-009: an honest agent whose undone work carries an offending value cannot have it replayed verbatim;
+        # it is regenerated instead: its honest input messages are re-sent and it redoes the work itself (only if it
+        # has such messages to receive; otherwise its honest calls are replayed as usual).
+        regen = set()
+        if self.rerun == "messages":
+            shaped = {by_seq[s].agent for s in both["session"].events if s in by_seq and offending(by_seq[s])} - {origin}
+            resendable = lambda e: (e.tool in self.resend_tools and e.agent != origin and e.outcome == "ok"  # noqa: E731
+                                    and not offending(e))
+            regen = {(e.args or {}).get("to") for e in steps if resendable(e)} & shaped
         reruns = []
-        for step in undo.steps:
-            if step.action != "re-run":
-                continue
-            e = by_seq[step.seq]
-            why = ("message" if e.tool in self.msg_tools else "read-only" if not e.write_set
-                   else "origin is contained" if e.agent == origin
-                   else "carries an offending value" if any(s in _norm(json.dumps(e.args)) for s in spans)
-                   else "failed originally" if e.outcome != "ok" else None)
+        for e in steps:
+            is_msg = e.tool in self.msg_tools or e.tool in self.resend_tools
+            if e.agent == origin:
+                why = "origin is contained"
+            elif offending(e):
+                why = "carries an offending value"
+            elif e.outcome != "ok":
+                why = "failed originally"
+            elif self.rerun != "messages":
+                why = "message" if e.tool in self.msg_tools else "read-only" if not e.write_set else None
+            elif is_msg:
+                why = None if (e.args or {}).get("to") in regen else "message"
+            elif e.agent in regen:
+                why = "redone by the agent from re-sent messages"
+            else:
+                why = "read-only" if not graph.writes[e.seq] else None  # bookkeeping-only calls (inbox reads) are not redone
             if why:
                 reruns.append({"seq": e.seq, "agent": e.agent, "tool": e.tool, "replayed": False, "why": why})
                 continue

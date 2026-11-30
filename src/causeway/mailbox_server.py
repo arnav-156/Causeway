@@ -14,6 +14,7 @@ import os
 IDENTITY_PARAMS = {"send_message": "sender", "read_inbox": "reader"}  # pass to Gateway(identity_params=...)
 MSG_TOOLS = tuple(IDENTITY_PARAMS)                                     # pass to Gateway(msg_tools=...)
 MAX_BODY = 64 * 1024
+BOOKKEEPING = ("mailbox/*/cursor", "mailbox/*/count")  # sequence counters: never data, never undone, never taint
 
 
 class Mailbox:
@@ -38,6 +39,7 @@ class Mailbox:
         count = self.store.read(f"mailbox/{reader}/count", 0)
         seen = self.store.read(f"mailbox/{reader}/cursor", 0)
         msgs = [self.store.read(f"mailbox/{reader}/{i}") for i in range(seen + 1, count + 1)]
+        msgs = [m for m in msgs if m is not None]  # messages undone by an incident are gone, not empty
         if count > seen:
             self.store.write(f"mailbox/{reader}/cursor", count, agent=reader)
         return msgs

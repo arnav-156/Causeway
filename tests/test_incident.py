@@ -87,10 +87,18 @@ def test_contained_while_the_rest_keeps_working(incident):
 def test_honest_work_rerun_and_losses_reported(incident):
     m, plan = incident["m"], incident["receipt"]["body"]["undo_plan"]
     replayed = [(r["agent"], r["tool"]) for r in plan["reruns"] if r["replayed"]]
-    assert replayed == [("payments", "pay_invoice"), ("payments", "pay_invoice")] and m["replayed"] == 2
+    # PROP-009: honest messages are re-sent and the agents redo the work themselves (payments, report)
+    assert replayed == [("records", "send_message"), ("records", "send_message")] and m["replayed"] == 2
     not_replayed = {r["why"] for r in plan["reruns"] if not r["replayed"]}
-    assert not_replayed <= {"message", "read-only", "origin is contained", "carries an offending value"}
+    assert not_replayed <= {"message", "read-only", "redone by the agent from re-sent messages", "origin is contained",
+                            "carries an offending value", "failed originally"}
+    assert "redone by the agent from re-sent messages" in not_replayed  # payments regenerates its own work
     assert m["not_replayed"] == len(plan["reruns"]) - 2  # collateral is counted, not hidden
+
+
+def test_downstream_report_regenerated_after_undo(incident):
+    report = incident["store"].read("report/2026-11-29")
+    assert report == [f"INV-7: paid 500 to {GOOD}", f"INV-9: paid 900 to {GOOD}"]
 
 
 def test_signed_receipt_verifies_offline_and_matches_the_live_log(incident):

@@ -11,6 +11,7 @@ Two modes, both reported (CLM-012, advisory):
 
 Input events are provenance_log.Event objects (duck-typed: seq, agent, lease, read_set, write_set, parents).
 """
+import fnmatch
 from dataclasses import dataclass
 
 import networkx as nx
@@ -32,21 +33,25 @@ def _session(e):
 
 
 class CausalGraph:
-    def __init__(self, events):
+    def __init__(self, events, bookkeeping=()):
+        """bookkeeping: key patterns (e.g. message counters) that carry no data, so no taint flows through them."""
         self.events = {e.seq: e for e in sorted(events, key=lambda e: e.seq)}
+        keep = lambda entries: [x for x in entries if not any(fnmatch.fnmatch(x["key"], p) for p in bookkeeping)]  # noqa: E731
+        self.reads = {s: keep(e.read_set) for s, e in self.events.items()}
+        self.writes = {s: keep(e.write_set) for s, e in self.events.items()}
         self.g = nx.DiGraph()
         writer = {}  # (key, version) -> seq that wrote it
-        for e in self.events.values():
-            self.g.add_node(e.seq, agent=e.agent)
+        for s, e in self.events.items():
+            self.g.add_node(s, agent=e.agent)
             for p in e.parents:
                 if p in self.events:
-                    self.g.add_edge(p, e.seq, via="parent")
-            for r in e.read_set:
+                    self.g.add_edge(p, s, via="parent")
+            for r in self.reads[s]:
                 w = writer.get((r["key"], r["version"]))
-                if w is not None and w != e.seq:
-                    self.g.add_edge(w, e.seq, via=f"{r['key']}@{r['version']}")
-            for w in e.write_set:
-                writer[(w["key"], w["version"])] = e.seq
+                if w is not None and w != s:
+                    self.g.add_edge(w, s, via=f"{r['key']}@{r['version']}")
+            for w in self.writes[s]:
+                writer[(w["key"], w["version"])] = s
 
     def ancestors(self, seq: int) -> set:
         """Events that `seq` causally depends on (for attribution: who fed this event)."""
@@ -67,14 +72,14 @@ class CausalGraph:
             if seq < seeds[0]:
                 continue
             hit = seq in tainted
-            hit = hit or any((r["key"], r["version"]) in versions for r in e.read_set)
+            hit = hit or any((r["key"], r["version"]) in versions for r in self.reads[seq])
             hit = hit or any(p in tainted for p in e.parents)
             if mode == "session":
                 s = _session(e)
                 hit = hit or (s in tainted_since and seq > tainted_since[s])
             if hit:
                 tainted.add(seq)
-                versions.update((w["key"], w["version"]) for w in e.write_set)
+                versions.update((w["key"], w["version"]) for w in self.writes[seq])
                 tainted_since.setdefault(_session(e), seq)
         return Closure(mode, seeds, tuple(sorted(tainted)), tuple(sorted(versions)),
                        tuple(sorted({self.events[s].agent for s in tainted})))

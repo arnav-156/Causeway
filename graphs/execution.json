@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 53,
+  "version": 55,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -553,6 +553,35 @@
         "docs/results/targeted-2026-11-29.json",
         "docs/RESULTS.md",
         "tests/test_results_doc.py"
+      ]
+    },
+    {
+      "id": "TASK-309",
+      "type": "task",
+      "status": "done",
+      "label": "Agent-level re-run by re-sending honest messages (PROP-009)",
+      "evidence": [
+        "DEC-020",
+        "DEC-021",
+        "PROP-009"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-036"
+        ]
+      },
+      "paths": [
+        "src/causeway/incident.py",
+        "src/causeway/causal_graph.py",
+        "src/causeway/mailbox_server.py",
+        "src/causeway/escrow.py",
+        "src/causeway/scoring.py",
+        "network/config.json",
+        "tests/test_incident.py",
+        "tests/test_results_doc.py",
+        "docs/RESULTS.md",
+        "docs/results/prop009-2026-11-30.json",
+        "docs/results/targeted-reports-2026-11-29.json"
       ]
     }
   ],
@@ -1181,6 +1210,26 @@
       "source": "TASK-308",
       "target": "TASK-304",
       "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-309",
+      "target": "PH-3",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-309",
+      "target": "TASK-208",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-309",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-309",
+      "target": "REQ-018",
+      "relation": "verifies"
     }
   ]
 }
