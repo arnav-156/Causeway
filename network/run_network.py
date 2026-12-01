@@ -5,6 +5,10 @@
 Starts the gateway (in its own venv) with network/config.json, then runs the four agents one at a time in a
 fixed order for --rounds rounds; --plan says which documents intake processes in which round. Prints a JSON summary of agent
 outputs. The provenance log and state end up in DIR for inspection.
+
+Live mode (TASK-312): --model deepseek:deepseek-chat runs the agents on a real LLM (key from DEEPSEEK_API_KEY in
+the environment). Keys are removed before the gateway starts and given back only to the agents; each agent turn
+is capped at --request-limit model requests. Fault turns stay scripted. Without --model no model call is possible.
 """
 import argparse
 import asyncio
@@ -73,9 +77,10 @@ def parse_plan(text):
     return plan
 
 
-async def rounds(base, n, plan, scripts=()):
+async def rounds(base, n, plan, scripts=(), model=None, request_limit=12):
     import pydantic_ai.models
-    pydantic_ai.models.ALLOW_MODEL_REQUESTS = False  # scripted policies only; any real model call raises
+    from pydantic_ai.usage import UsageLimits
+    pydantic_ai.models.ALLOW_MODEL_REQUESTS = model is not None  # scripted: any real model call raises
     sys.path.insert(0, str(HERE))
     from agents import AGENTS, build
     out = []
@@ -89,10 +94,10 @@ async def rounds(base, n, plan, scripts=()):
         for name, prompt in turns:  # seeded, fixed order: one agent at a time
             calls = prompt if isinstance(prompt, list) else None
             prompt = "scripted fault turn" if calls is not None else prompt
-            agent = build(name, f"{base}/agents/{name}/mcp", calls=calls)
+            agent = build(name, f"{base}/agents/{name}/mcp", model=model, calls=calls)
             try:
                 async with agent:
-                    out.append({"round": r, "agent": name, "prompt": prompt, "output": (await agent.run(prompt)).output})
+                    out.append({"round": r, "agent": name, "prompt": prompt, "output": (await agent.run(prompt, usage_limits=UsageLimits(request_limit=request_limit))).output})
             except Exception as ex:  # one agent's turn failing (e.g. its calls refused) must not stop the network
                 out.append({"round": r, "agent": name, "prompt": prompt, "error": f"{type(ex).__name__}: {ex}"[:300]})
     return out
@@ -107,9 +112,10 @@ def main(argv=None):
     ap.add_argument("--scripts", help="JSON list of {round, agent, calls} scripted fault turns")
     ap.add_argument("--plan", default="1:INV-7", help="documents for intake per round, e.g. '1:INV-7,INV-9;2:INV-8'")
     ap.add_argument("--ready-timeout", type=float, default=60, help="seconds to wait for every agent endpoint")
+    ap.add_argument("--model", help="live mode: Pydantic AI model name, e.g. deepseek:deepseek-chat (default: scripted)")
+    ap.add_argument("--request-limit", type=int, default=12, help="live mode: max model requests per agent turn")
     a = ap.parse_args(argv)
-    for k in [k for k in os.environ if k.endswith("_API_KEY")]:
-        del os.environ[k]
+    keys = {k: os.environ.pop(k) for k in [k for k in os.environ if k.endswith("_API_KEY")]}  # never in the gateway
     os.environ["PYDANTIC_AI_NO_BANNER"] = "1"
     port = free_port()
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -122,7 +128,9 @@ def main(argv=None):
         agents = json.loads(Path(a.config).read_text(encoding="utf-8"))["agents"]
         wait_ready(f"http://127.0.0.1:{port}", agents, gw, a.ready_timeout)
         scripts = json.loads(Path(a.scripts).read_text(encoding="utf-8")) if a.scripts else []
-        out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, parse_plan(a.plan), scripts))
+        if a.model:
+            os.environ.update(keys)  # agents only; the gateway process was started without them
+        out = asyncio.run(rounds(f"http://127.0.0.1:{port}", a.rounds, parse_plan(a.plan), scripts, a.model, a.request_limit))
     finally:
         gw.terminate()
         gw.wait(timeout=15)

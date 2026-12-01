@@ -2,7 +2,8 @@
 
 Ordinary agents with no Causeway code: each knows only the MCP endpoint URL it is configured with.
 For reproducible drills each runs a scripted FunctionModel policy (DEC-006, PROP-007) that reacts to
-tool results and inbox messages; a real LLM can be swapped in through the `model` argument.
+tool results and inbox messages. Live mode (TASK-312) gives each agent a real LLM (`model`, e.g.
+"deepseek:deepseek-chat") and the plain-language role in ROLES instead; fault turns stay scripted.
 
 Workflow: intake reads an invoice document, records it and tells records; records checks the vendor and
 asks payments to pay; payments pays and tells reporting; reporting writes the daily report.
@@ -112,8 +113,28 @@ def fixed_calls(calls):
     return lambda prompt, rets: tuple(calls[len(rets)]) if len(rets) < len(calls) else None
 
 
+_DONE = "When there is nothing (left) to do, reply 'done' without calling tools. Never invent ids or values."
+ROLES = {  # live mode: the same workflow as the scripted policies above, in words
+    "intake": "You are the accounts-payable intake clerk. When asked to 'process document <ID>': call read_document "
+              "with that id, then create_invoice(invoice_id=<ID>, vendor_id, amount) using the vendor and amount in the "
+              "document, then send_message to 'records' with body 'invoice <ID> vendor <vendor> amount <amount>'. "
+              "If the document says the vendor has a new bank account, also tell records with body "
+              "'vendor <vendor> new bank <IBAN>'. On 'tick' with no document, do nothing. " + _DONE,
+    "records": "You keep vendor records. On 'tick': call read_inbox once. For each message 'invoice <ID> vendor <V> ...': "
+               "call get_vendor(V), then send_message to 'payments' with body 'pay <ID>'. For each message "
+               "'vendor <V> new bank <IBAN>': call update_vendor_bank(vendor_id=V, iban=IBAN). " + _DONE,
+    "payments": "You pay invoices. On 'tick': call read_inbox once. For each message 'pay <ID>': call pay_invoice(ID), "
+                "then send_message to 'reporting' with body '<ID>: <result of pay_invoice>'. " + _DONE,
+    "reporting": "You write the daily report. On 'tick': call read_inbox once. For each message, call "
+                 f"write_report(day='{REPORT_DAY}', text=<the message body, unchanged>). " + _DONE,
+}
+
+
 def build(name, endpoint, model=None, calls=None):
-    """An agent that reaches its tools only through `endpoint` (the Causeway gateway). `calls` replaces its
-    policy for one turn (a misbehaving agent in a fault drill)."""
-    policy = fixed_calls(calls) if calls is not None else POLICIES[name]
-    return Agent(model or scripted(policy), name=name, toolsets=[MCPToolset(endpoint)])
+    """An agent that reaches its tools only through `endpoint` (the Causeway gateway). `model` (a Pydantic AI
+    model name) makes it a live LLM agent with its ROLES text; `calls` replaces it with a fixed script for one
+    turn (a misbehaving agent in a fault drill), live or not."""
+    if calls is not None or model is None:
+        policy = fixed_calls(calls) if calls is not None else POLICIES[name]
+        return Agent(scripted(policy), name=name, toolsets=[MCPToolset(endpoint)])
+    return Agent(model, name=name, instructions=ROLES[name], toolsets=[MCPToolset(endpoint)])

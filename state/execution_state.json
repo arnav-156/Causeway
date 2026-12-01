@@ -25,13 +25,13 @@
       "note": "All build phases verified; submission readiness work (README, audit) under way"
     }
   ],
-  "context_version": 44,
+  "context_version": 52,
   "graph_versions": {
     "knowledge": 3,
     "requirements": 5,
     "architecture": 20,
-    "dependency": 6,
-    "execution": 63
+    "dependency": 7,
+    "execution": 67
   },
   "task_summary": {
     "pending": [],
@@ -66,7 +66,9 @@
       "TASK-308",
       "TASK-309",
       "TASK-310",
-      "TASK-311"
+      "TASK-311",
+      "TASK-312",
+      "TASK-313"
     ]
   }
 }

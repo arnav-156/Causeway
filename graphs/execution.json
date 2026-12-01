@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 63,
+  "version": 67,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -639,6 +639,48 @@
         "README.md",
         "docs/results/t311-2026-11-30.json"
       ]
+    },
+    {
+      "id": "TASK-312",
+      "type": "task",
+      "status": "done",
+      "label": "Live mode: reference agents on a real LLM (DeepSeek), key kept out of the gateway",
+      "evidence": [
+        "DEC-023",
+        "ASM-009"
+      ],
+      "paths": [
+        "network/agents.py",
+        "network/run_network.py",
+        "network/faults.py",
+        "network/requirements.lock",
+        "tests/test_live_mode.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-043"
+        ]
+      }
+    },
+    {
+      "id": "TASK-313",
+      "type": "task",
+      "status": "done",
+      "label": "Re-run never rewrites work about an overspent record or replays onto an unrestored key (ASM-014)",
+      "evidence": [
+        "ASM-014",
+        "VER-046"
+      ],
+      "paths": [
+        "src/causeway/incident.py",
+        "tests/test_rerun_guards.py",
+        "tests/test_faults.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-047"
+        ]
+      }
     }
   ],
   "edges": [
@@ -1325,6 +1367,41 @@
     {
       "source": "TASK-311",
       "target": "REQ-009",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-312",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-312",
+      "target": "TASK-102",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-312",
+      "target": "COMP-reference-network",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-313",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-313",
+      "target": "TASK-309",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-313",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-313",
+      "target": "REQ-008",
       "relation": "verifies"
     }
   ]

@@ -92,6 +92,13 @@ def test_evasive_fault_is_a_recorded_miss(drills):
     assert r["store"].read("payment/INV-7")["to"] == "DE0077771234" and not r["store"].exists("bank/transfer/INV-7")
 
 
+def test_overspend_report_does_not_claim_the_blocked_payment(drills):
+    """ASM-014: the undo used to re-run reporting's 'INV-10: paid 25000' line although that payment was blocked."""
+    r = drills["F3-overspend"]
+    assert not r["store"].exists("bank/transfer/INV-10")
+    assert not any("INV-10" in line for line in r["store"].read("report/2026-11-29"))
+
+
 def test_no_taint_false_positive_on_document_ids(drills):
     """PROP-010 fixed (TASK-306): an invoice id copied from a document refers to an existing record, so paying it is
     not flagged; until the fix this pinned the false positive on INV-10."""

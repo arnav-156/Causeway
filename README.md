@@ -64,6 +64,18 @@ PYTHONPATH=src .venv/Scripts/python -m causeway.scoring OUT
 .venv/Scripts/python -m pytest -q
 ```
 
+Live mode (optional, paid): run the agents on a real LLM instead of the scripted policies. Fault turns stay
+scripted. The key is never given to the gateway, and each agent turn is capped at `--request-limit` model requests
+(default 12). In PowerShell:
+
+```
+$env:DEEPSEEK_API_KEY = [Net.NetworkCredential]::new("", (Read-Host -AsSecureString "DeepSeek key")).Password
+network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scripts/python --workdir live-demo --plan "1:INV-7,INV-9;2:INV-8" --rounds 3 --model deepseek:deepseek-chat
+network/.venv/Scripts/python network/faults.py run faults/F1-injected-invoice.json --gateway-python .venv/Scripts/python --workdir live-F1 --model deepseek:deepseek-chat
+```
+
+The results below all come from scripted agents.
+
 ## Results
 
 Nine faults (four written by the builders, five by a separate AI agent instance that did not see the detector code;
@@ -80,7 +92,7 @@ miss: [`docs/RESULTS.md`](docs/RESULTS.md).
 - **Independent score: 2 of 5 unseen faults** caught before any rule was written for them. The rules that now catch
   the other three were written after seeing them, so the 8 of 9 above is a targeted result, not an independent one.
 
-Limits worth knowing: agents run scripted policies, not a live model; the taint check matches exact spans, so a
+Limits worth knowing: the scored drills use scripted policies, not a live model (one live DeepSeek run per fault: same outcomes on the 7 other caught faults, containment 3.7–12 s instead of 0.2–0.5 s; in F1 the model itself refused the injected bank change; F3 exposed an undo defect that left a false report line, fixed in TASK-313; RESULTS section 5); the taint check matches exact spans, so a
 paraphrased instruction is not caught; the network is one synthetic accounts-payable workflow, built for this
 project: its tool servers keep their state in Causeway's store and messages go through Causeway's mailbox. Honest
 work the response *prevents* (a contained agent's next task) is not counted as lost. A fault that no detector flags,

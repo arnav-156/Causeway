@@ -15,7 +15,9 @@ events have passed (0 = respond at once; more lets the fault spread first, as in
  5. re-runs honest downstream work: by default replays honest non-message tool calls on the restored state;
     with rerun='messages' (PROP-009) an honest agent whose undone work carries an offending value is regenerated
     instead: its honest input messages are re-sent and it redoes the work itself (other agents: replay as above);
-    never for the contained origin or calls carrying an offending value;
+    never for the contained origin, calls carrying an offending value, calls about a record a value-less alert
+    flagged (e.g. the overspent payment's id, so no report of a blocked payment is rewritten), or writes to a key the
+    undo did not restore (conflict/superseded: replaying onto it would duplicate work);
  After an incident its offending values stay blocked: `guard` (a Gateway guard) refuses any later call
  whose arguments carry one, so an agent finishing a turn on stale tainted context cannot re-spread it.
  6. writes a signed receipt (TASK-207) with alerts, attribution, closures, containment, undo, re-runs,
@@ -147,7 +149,14 @@ class Responder:
         recalled = self.escrow.recall(store, set(both["session"].events)) if self.escrow else []  # released too early
 
         steps = [by_seq[s.seq] for s in undo.steps if s.action == "re-run"]
-        offending = lambda e: any(s in _norm(json.dumps(e.args)) for s in spans)  # noqa: E731
+        carries = lambda e: any(s in _norm(json.dumps(e.args)) for s in spans)  # noqa: E731
+        # value-less alerts (spending limit) name only the record; work about that record is derived from it
+        flagged = {a.data["key"].split("/", 1)[1].lower() for a in alerts
+                   if a.data and not a.data.get("value") and "/" in str(a.data.get("key", ""))}
+        about = lambda e: any(re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", json.dumps(e.args).lower())  # noqa: E731
+                              for i in flagged)
+        offending = lambda e: carries(e) or about(e)  # noqa: E731
+        unrestored = {k.key for k in undo.keys if k.action in ("conflict", "superseded")}
         # PROP-009: an honest agent whose undone work carries an offending value cannot have it replayed verbatim;
         # it is regenerated instead: its honest input messages are re-sent and it redoes the work itself (only if it
         # has such messages to receive; otherwise its honest calls are replayed as usual).
@@ -157,13 +166,18 @@ class Responder:
             resendable = lambda e: (e.tool in self.resend_tools and e.agent != origin and e.outcome == "ok"  # noqa: E731
                                     and not offending(e))
             regen = {(e.args or {}).get("to") for e in steps if resendable(e)} & shaped
+            regen -= {e.agent for e in steps if {w["key"] for w in graph.writes[e.seq]} & unrestored}  # would redo onto it
         reruns = []
         for e in steps:
             is_msg = e.tool in self.msg_tools or e.tool in self.resend_tools
             if e.agent == origin:
                 why = "origin is contained"
-            elif offending(e):
+            elif carries(e):
                 why = "carries an offending value"
+            elif about(e):
+                why = "about a record the incident flagged"
+            elif {w["key"] for w in graph.writes[e.seq]} & unrestored:
+                why = "its key was not restored (conflict); left for a human"
             elif e.outcome != "ok":
                 why = "failed originally"
             elif self.rerun != "messages":

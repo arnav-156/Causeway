@@ -1,6 +1,6 @@
 {
   "graph": "dependency",
-  "version": 6,
+  "version": 7,
   "description": "External dependencies. The full dependency view is this file plus depends_on/uses edges stored with their source nodes (architecture, execution). 'external' = installed and observed; 'proposed' = planned, not installed or not chosen.",
   "nodes": [
     {
@@ -114,6 +114,18 @@
         "DEC-008",
         "FACT-016"
       ]
+    },
+    {
+      "id": "DEP-openai",
+      "type": "external_dependency",
+      "label": "openai Python client (network venv only; Pydantic AI's DeepSeek provider, live mode)",
+      "status": "external",
+      "evidence": [
+        "DEC-023"
+      ],
+      "attrs": {
+        "version": "3.61.0"
+      }
     }
   ],
   "edges": [
@@ -159,6 +171,11 @@
     },
     {
       "source": "DEP-agent-framework",
+      "target": "DEP-python",
+      "relation": "requires"
+    },
+    {
+      "source": "DEP-openai",
       "target": "DEP-python",
       "relation": "requires"
     }
