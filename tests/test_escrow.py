@@ -108,3 +108,69 @@ def test_each_hold_decided_once_and_metric_reports_late_taint(world):
     idle(act, 3)
     assert [e.tool for e in log.events()].count("escrow_released") == 1
     assert [h.key for h in esc.tainted_released()] == ["payment/INV-7"]
+
+
+# ---- DEC-022 / TASK-311: payee-change approval, recall, approvals CLI
+@pytest.fixture
+def gated(tmp_path):
+    store, log, alerts = StateStore(), ProvenanceLog(), []
+    store.write("vendor/V42", {"iban": "DE00 1111"}, agent="seed")
+    esc = Escrow(log, lambda: alerts, delay_events=2, approval_reads=("vendor/*",), approvals_path=tmp_path / "approvals.jsonl")
+
+    def act(agent, reads=(), writes=()):
+        rs = [read_entry(k, store.history(k)[-1].version) for k in reads]
+        ws = [write_entry(store.write(k, v, agent=agent)) for k, v in writes]
+        e = log.append(agent, "write" if ws else "read", read_set=rs, write_set=ws)
+        esc(e, store)
+        return e
+
+    yield store, log, esc, act, alerts, tmp_path
+    store.close()
+    log.close()
+
+
+def test_unflagged_payee_change_waits_for_approval_then_is_paid(gated):
+    from causeway.escrow import main
+    store, log, esc, act, _, wd = gated
+    act("records", writes=[("vendor/V42", {"iban": "DE00 7777"})])  # no detector fires (like F4)
+    act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 7777", "amount": 500})])
+    idle(act, 4)
+    [h] = esc.holds
+    assert h.state == "held" and h.reason.startswith("awaiting approval: vendor/V42 differs")
+    assert not store.exists("bank/transfer/INV-7")
+    assert [e.tool for e in log.events()].count("escrow_awaiting_approval") == 1  # logged once, not every tick
+    assert main(["approve", str(wd), "payment/INV-7"]) == 0
+    idle(act, 1)
+    assert h.state == "released" and store.read("bank/transfer/INV-7")["to"] == "DE00 7777"
+
+
+def test_rejected_approval_blocks(gated):
+    from causeway.escrow import main
+    store, _, esc, act, _, wd = gated
+    act("records", writes=[("vendor/V42", {"iban": "DE00 7777"})])
+    act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 7777", "amount": 500})])
+    main(["reject", str(wd), "payment/INV-7"])
+    idle(act, 2)
+    assert esc.holds[0].state == "blocked" and "rejected" in esc.holds[0].reason
+    assert not store.exists("bank/transfer/INV-7")
+
+
+def test_unchanged_or_restored_payee_needs_no_approval(gated):
+    store, _, esc, act, _, _ = gated
+    act("records", writes=[("vendor/V42", {"iban": "DE00 7777"})])
+    act("causeway", writes=[("vendor/V42", {"iban": "DE00 1111"})])  # restored to the trusted value
+    act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 1111", "amount": 500})])
+    idle(act, 2)
+    assert esc.holds[0].state == "released" and esc.holds[0].approval == ""
+
+
+def test_recall_of_a_transfer_released_before_the_incident(gated):
+    store, log, esc, act, _, _ = gated
+    pay = act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 1111", "amount": 500})])
+    idle(act, 2)
+    assert esc.holds[0].state == "released"
+    [h] = esc.recall(store, {pay.seq})
+    assert h.state == "recalled" and store.read("bank/transfer/INV-7")["recalled"] is True
+    rec = [e for e in log.events() if e.tool == "escrow_recalled"]
+    assert len(rec) == 1 and rec[0].write_set[0]["key"] == "bank/transfer/INV-7"
+    assert esc.recall(store, {pay.seq}) == []  # only once

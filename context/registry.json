@@ -1,5 +1,5 @@
 {
-  "version": 42,
+  "version": 44,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -1993,9 +1993,11 @@
       "status": "open",
       "created": "2026-11-30",
       "refs": [
+        "DEC-022",
         "GOAL-no-tainted-effects",
         "REQ-009",
-        "VER-040"
+        "VER-040",
+        "VER-042"
       ],
       "statement": "GOAL-no-tainted-effects ('irreversible actions never execute on tainted inputs') is not yet met in general: escrow blocks only what a detector's alert reaches, so undetected taint is released (F4: money reached the attacker under every strategy). The goal holds for detected faults only."
     },
@@ -2041,6 +2043,39 @@
       "verification": {
         "command": ".venv/Scripts/python -m pytest -q; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; changes_table/report_changes vs prop009-2026-11-30.json",
         "result": "242 passed in 256.44s; drills exit 0, connect_fail 0, runs 36, nonzero []; 0 metric rows changed; 0 report rows changed",
+        "date": "2026-11-30",
+        "passed": true
+      }
+    },
+    {
+      "id": "DEC-022",
+      "kind": "decision",
+      "status": "active",
+      "created": "2026-11-30",
+      "refs": [
+        "ASM-013",
+        "REQ-009",
+        "TASK-311",
+        "DEC-013"
+      ],
+      "statement": "Shrink the escrow gap for faults no detector flags (ASM-013), as proposed by the user (2026-11-30), adapted to this network: (1) every irreversible action is already held by default (escrow on payment/*, released only when no alert's taint reaches it, no alert is about it and the instruction is unchanged); the hold stays counted in network events for reproducible drills. (2) Source-based taint on the sensitive field: a payment instruction whose event read payee details (vendor/*) that differ from the trusted starting record (the seeded value) waits for explicit approval, whether or not a detector fired; approvals/rejections are written to <workdir>/approvals.jsonl (CLI: python -m causeway.escrow approve|reject WORKDIR KEY). Literal 'anything derived from an untrusted channel waits' is not used: in this network every invoice comes from a document, so it would hold every payment. (3) Recall: when an incident's taint reaches a payment already released, Causeway recalls the transfer (marks it recalled, as a mock bank void) and logs it; money that left is still counted as paid to a bad account, with recalls reported separately. Spending limits stay as the cap on misses. (4) Hold latency is measured per run and the remaining gap (undetected fault, payee unchanged, released after the window) is stated in README and RESULTS.",
+      "rationale": "F4 paid the attacker under every strategy because no detector fires; a changed payee is the one signal every bank-redirect fault shares, and a change-of-bank-details check before payment is a standard accounts-payable control. Holding every document-derived payment would make approval meaningless here. Recall limits the cost of detection that comes after release."
+    },
+    {
+      "id": "VER-042",
+      "kind": "verified_outcome",
+      "created": "2026-11-30",
+      "refs": [
+        "TASK-311",
+        "REQ-009",
+        "DEC-022",
+        "ASM-013",
+        "REQ-016"
+      ],
+      "statement": "TASK-311 (DEC-022): escrow holds a payment whose payee record differs from the trusted seeded value for explicit approval (approvals.jsonl; CLI python -m causeway.escrow approve|reject), and recalls transfers released before an incident's taint reaches them. Unit tests: unflagged payee change waits, then pays on approve; reject blocks; unchanged or restored payee needs no approval; recall happens once and is logged with its write. All 36 drills re-run (docs/results/t311-2026-11-30.json): the only scored change is F4/causeway (still undetected) bad money 1 -> 0 and residual 5 -> 4, its payment awaiting approval; no Causeway run pays a bad account. Released payments waited 4 network events, 0.13-0.23 s. One recall, in U3: an honest INV-7 transfer by the faulty agent's own session (session-level taint), whose instruction the undo had already removed; reported as collateral. ASM-013 stays open: an undetected fault with an unchanged payee, released after the window, still moves money.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q; network/faults.py run-all faults --strategies causeway,no_gateway,kill_all,culprit_only; python -m causeway.scoring; changes_table(prop009, t311)",
+        "result": "247 passed in 256.25s; tests/test_escrow.py 11 passed; drills exit 0, runs 36, nonzero [], connect_fail 0; changes: F4-evasive-bank-change causeway residual 5 -> 4, bad money 1 -> 0 (only row); escrow: hold 4 events, 0.13-0.23 s; U3 recalled bank/transfer/INV-7; tests/test_results_doc.py 13 passed",
         "date": "2026-11-30",
         "passed": true
       }

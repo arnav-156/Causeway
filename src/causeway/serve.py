@@ -4,7 +4,7 @@
 
 Config: {"agents": [...], "backends": {name: {"cmd": [...], "env": {...}}}, "seed": {key: value},
          "detectors": {"state_rules": [...], "spend_limits": {...}, "taint": {...}},
-         "escrow": {"pattern": "payment/*", "delay_events": 4}, "response": {"delay_events": 0}}
+         "escrow": {"pattern": "payment/*", "delay_events": 4, "approval_reads": ["vendor/*"]}, "response": {"delay_events": 0}}
 Paths in "cmd" may use {python} (this interpreter) and {root} (directory of the config file).
 State, provenance log and leases go to DIR (state.db, provenance.db, leases.db). Seed values are written
 to the state store before any agent connects (as agent "seed"; they are the world's starting state, not
@@ -50,7 +50,7 @@ def build(config_path, workdir):
                       guards=[leases.guard], lease_of=leases.active, observers=[monitor])
     escrow = None
     if "escrow" in cfg:  # after the detectors, so holds are decided with the latest alerts
-        escrow = Escrow(log, lambda: monitor.alerts, **cfg["escrow"])
+        escrow = Escrow(log, lambda: monitor.alerts, approvals_path=workdir / "approvals.jsonl", **cfg["escrow"])
         gateway.observers.append(escrow)
     if "response" in cfg:
         signer = Signer.load_or_create(str(workdir / "gateway.key"))

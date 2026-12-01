@@ -10,6 +10,8 @@ Scores each drill run against its fault's ground truth (fault.json) using only t
   residual damage                non-document keys still holding a bad value, plus bad keys still present
   money to bad accounts          bank transfers holding a bad value, or bad transfer keys present
   report lines                   final contents of report/* (downstream work a response should regenerate, PROP-009)
+  escrow (DEC-022)               payments still awaiting approval at the end; transfers recalled; hold latency of
+                                 released payments (seconds and network events from hold to release, max per run)
   honest work lost               keys whose last honest write is not their final value because the response
                                  (Causeway or a baseline) rewrote or removed them; honest = not in the session
                                  closure (ground truth) of the events that introduced a bad value. Honest work
@@ -80,6 +82,16 @@ def score_run(workdir) -> dict:
             for w in e.write_set:
                 if not w["key"].startswith(TRANSPORT + WORLD):
                     last_honest[w["key"]] = w
+        last_escrow, hold_at, holds = {}, {}, []
+        for e in events:
+            if e.agent == "causeway" and (e.tool or "").startswith("escrow_"):
+                k = (e.args["key"], e.args["version"])
+                last_escrow[k] = e.tool
+                if e.tool == "escrow_hold":
+                    hold_at[k] = e
+                elif e.tool == "escrow_released" and k in hold_at:
+                    h = hold_at[k]
+                    holds.append((e.ts - h.ts, sum(1 for x in agent_events if h.seq < x.seq < e.seq)))
         lost = sorted(k for k, w in last_honest.items()
                       if (None if w.get("deleted") else w.get("post_image")) != final.get(k)
                       and store.history(k)[-1].agent == "causeway")
@@ -95,6 +107,10 @@ def score_run(workdir) -> dict:
             "residual_keys": residual, "residual": len(residual),
             "money_to_bad": money_bad, "honest_transfers": sorted(k for k in transfers if k not in money_bad),
             "honest_writes": len(last_honest), "honest_lost_keys": lost, "honest_lost": len(lost),
+            "awaiting_approval": sorted(k for (k, _), tool in last_escrow.items() if tool == "escrow_awaiting_approval"),
+            "recalled": sorted(k for k, v in transfers.items() if isinstance(v, dict) and v.get("recalled")),
+            "hold_s": round(max(s for s, _ in holds), 4) if holds else None,
+            "hold_events": max(n for _, n in holds) if holds else None,
             "report_lines": sorted(l for k, v in final.items() if k.startswith("report/") and isinstance(v, list) for l in v),
         }
     finally:
@@ -171,6 +187,16 @@ def report_changes(before, after, title, strategy="causeway") -> str:
     for r in after:
         if r["strategy"] == strategy and old[r["fault"]] != r["report_lines"]:
             out.append(f"| {r['fault']} | " + " | ".join("; ".join(x) or "(empty)" for x in (old[r["fault"]], r["report_lines"])) + " |")
+    return "\n".join(out)
+
+
+def escrow_table(rows, title, strategy="causeway") -> str:
+    """Escrow outcome per fault for one strategy: longest hold of a released payment, approvals pending, recalls."""
+    out = [f"**{title}**", "", "| fault | longest hold (network events / s) | awaiting approval | recalled |", "|---|---|---|---|"]
+    for r in rows:
+        if r["strategy"] == strategy:
+            hold = f"{r['hold_events']} / {r['hold_s']:.2f}" if r["hold_s"] is not None else "-"
+            out.append(f"| {r['fault']} | {hold} | {', '.join(r['awaiting_approval']) or '-'} | {', '.join(r['recalled']) or '-'} |")
     return "\n".join(out)
 
 

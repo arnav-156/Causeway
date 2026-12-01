@@ -74,7 +74,8 @@
   },
   "escrow": {
     "pattern": "payment/*",
-    "delay_events": 4
+    "delay_events": 4,
+    "approval_reads": ["vendor/*"]
   },
   "response": {
     "delay_events": 6,

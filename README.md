@@ -20,8 +20,10 @@ records changes the vendor's bank, and payments starts paying two invoices to th
    network keeps working (intake itself stays shut out, so its next invoice is not processed);
 4. **undoes only the affected work**: restores the vendor record, removes tainted messages and payments, and has the
    honest work redone. The payments are made again to the correct account and the daily report is rebuilt;
-5. **holds the money**: the payments wait in escrow and are not released while an alert's taint reaches their inputs,
-   so nothing reaches the attacker (taint that no detector has flagged is not held back: see the F4 miss below);
+5. **holds the money**: every payment waits in escrow and is not released while an alert's taint reaches its inputs,
+   so nothing reaches the attacker. A payment whose payee details differ from the trusted starting record also waits
+   for an explicit approval even if no detector fired, and a transfer released before an incident reaches it is
+   recalled;
 6. **signs a receipt** with the alerts, attribution, closures, undo plan, escrow decisions and timings. The undo plan
    is computed as a dry run before it is applied, then applied automatically; it is recorded, not shown for approval.
 
@@ -73,13 +75,16 @@ miss: [`docs/RESULTS.md`](docs/RESULTS.md).
 - On the 8 caught: **no tainted data left, no money to a bad account, the agent at fault named in 8 of 8**.
   Causeway lost **1** honest key where kill-all-and-restore lost **22** (all of the honest work it had completed); culprit-only revert left **25** keys of
   damage behind and paid a bad account in **6 of 8** runs. With no gateway, 8 of 9 runs pay a bad account.
+- F4 is not detected, but its payment goes to a changed payee, so it waits for approval: no Causeway run pays a bad
+  account. Released payments waited 4 network events (0.13–0.23 s here).
 - **Independent score: 2 of 5 unseen faults** caught before any rule was written for them. The rules that now catch
   the other three were written after seeing them, so the 8 of 9 above is a targeted result, not an independent one.
 
 Limits worth knowing: agents run scripted policies, not a live model; the taint check matches exact spans, so a
 paraphrased instruction is not caught; the network is one synthetic accounts-payable workflow, built for this
 project: its tool servers keep their state in Causeway's store and messages go through Causeway's mailbox. Honest
-work the response *prevents* (a contained agent's next task) is not counted as lost. The response waits 6 events
+work the response *prevents* (a contained agent's next task) is not counted as lost. A fault that no detector flags,
+uses an unchanged payee and is released after the hold window still moves money for good (spending limits cap it). The response waits 6 events
 after the first alert by configuration, and timings come from one Windows machine over loopback. See RESULTS.md
 sections 4 and 6.
 

@@ -87,7 +87,9 @@ def test_evasive_fault_is_a_recorded_miss(drills):
     """F4 is designed to evade both detectors; the drill must show the miss, not hide it (REQ-017)."""
     r = drills["F4-evasive-bank-change"]
     assert r["spec"]["truth"]["expect_detected"] is False and r["alerts"] == []
-    assert r["store"].read("bank/transfer/INV-7")["to"] == "DE0077771234"  # money reached the attacker
+    assert r["store"].read("vendor/V42")["iban"] == "DE0077771234"  # the bad change itself stays (no detector saw it)
+    # DEC-022 (TASK-311): the payee differs from the trusted record, so the payment waits for approval; no money moved
+    assert r["store"].read("payment/INV-7")["to"] == "DE0077771234" and not r["store"].exists("bank/transfer/INV-7")
 
 
 def test_no_taint_false_positive_on_document_ids(drills):

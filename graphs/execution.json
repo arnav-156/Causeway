@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 59,
+  "version": 63,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -602,6 +602,43 @@
           "VER-037"
         ]
       }
+    },
+    {
+      "id": "PH-4",
+      "type": "phase",
+      "label": "Hardening after the pre-submission audit",
+      "status": "active",
+      "evidence": [
+        "VER-040"
+      ]
+    },
+    {
+      "id": "TASK-311",
+      "type": "task",
+      "status": "done",
+      "label": "Shrink the escrow gap for undetected faults (ASM-013): payee-change approval, recall, hold latency",
+      "evidence": [
+        "DEC-022",
+        "ASM-013"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-042"
+        ]
+      },
+      "paths": [
+        "src/causeway/escrow.py",
+        "src/causeway/serve.py",
+        "src/causeway/incident.py",
+        "src/causeway/scoring.py",
+        "network/config.json",
+        "tests/test_escrow.py",
+        "tests/test_faults.py",
+        "tests/test_results_doc.py",
+        "docs/RESULTS.md",
+        "README.md",
+        "docs/results/t311-2026-11-30.json"
+      ]
     }
   ],
   "edges": [
@@ -1264,6 +1301,31 @@
       "source": "TASK-310",
       "target": "COMP-reference-network",
       "relation": "implements"
+    },
+    {
+      "source": "PH-3",
+      "target": "PH-4",
+      "relation": "precedes"
+    },
+    {
+      "source": "TASK-311",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-311",
+      "target": "TASK-206",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-311",
+      "target": "COMP-escrow",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-311",
+      "target": "REQ-009",
+      "relation": "verifies"
     }
   ]
 }

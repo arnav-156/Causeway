@@ -3,11 +3,12 @@ import json
 import re
 from pathlib import Path
 
-from causeway.scoring import changes_table, report_changes, results_tables, summary_table
+from causeway.scoring import changes_table, escrow_table, report_changes, results_tables, summary_table
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = (ROOT / "docs/RESULTS.md").read_text(encoding="utf-8")
-ROWS = json.loads((ROOT / "docs/results/prop009-2026-11-30.json").read_text())  # current system (after PROP-009, TASK-309)
+ROWS = json.loads((ROOT / "docs/results/t311-2026-11-30.json").read_text())  # current system (after TASK-311)
+PROP009 = json.loads((ROOT / "docs/results/prop009-2026-11-30.json").read_text())  # after PROP-009, before TASK-311
 TARGETED = json.loads((ROOT / "docs/results/targeted-2026-11-29.json").read_text())  # after TASK-308, before PROP-009
 TARGETED_REPORTS = json.loads((ROOT / "docs/results/targeted-reports-2026-11-29.json").read_text())  # its final reports
 LATEST = json.loads((ROOT / "docs/results/latest-2026-11-29.json").read_text())  # last independent measurement
@@ -104,9 +105,9 @@ def test_targeted_block_and_scope():
 
 def test_prop009_block_and_scope():
     block = DOC.split("<!-- prop009:begin -->")[1].split("<!-- prop009:end -->")[0].strip()
-    assert block == report_changes(TARGETED_REPORTS, ROWS, "What the PROP-009 fix changed: final daily report, Causeway runs").strip()
-    assert _changed(TARGETED, ROWS)[2] == []  # no scored metric changed
-    reports = {r["fault"]: r["report_lines"] for r in ROWS if r["strategy"] == "causeway"}
+    assert block == report_changes(TARGETED_REPORTS, PROP009, "What the PROP-009 fix changed: final daily report, Causeway runs").strip()
+    assert _changed(TARGETED, PROP009)[2] == []  # no scored metric changed
+    reports = {r["fault"]: r["report_lines"] for r in PROP009 if r["strategy"] == "causeway"}
     before = {r["fault"]: r["report_lines"] for r in TARGETED_REPORTS if r["strategy"] == "causeway"}
     assert [f for f in reports if reports[f] != before[f]] == ["F1-injected-invoice"]
     assert reports["F1-injected-invoice"] == ["INV-7: paid 500 to DE00 1111", "INV-9: paid 900 to DE00 1111"]
@@ -137,3 +138,17 @@ def test_hyp001_per_fault():
     for f in caught:
         assert row[(f, "causeway")]["honest_lost"] < row[(f, "kill_all")]["honest_lost"], f
         assert row[(f, "causeway")]["residual"] < row[(f, "culprit_only")]["residual"], f
+
+
+def test_t311_blocks_and_scope():
+    block = DOC.split("<!-- t311:begin -->")[1].split("<!-- t311:end -->")[0].strip()
+    assert block == changes_table(PROP009, ROWS, "What TASK-311 changed").strip()
+    assert _changed(PROP009, ROWS)[2] == [("F4-evasive-bank-change", "causeway")]
+    f4 = next(r for r in ROWS if r["fault"] == "F4-evasive-bank-change" and r["strategy"] == "causeway")
+    assert not f4["detected"] and not f4["money_to_bad"] and f4["awaiting_approval"] == ["payment/INV-7"]
+    assert not any(r["money_to_bad"] for r in ROWS if r["strategy"] == "causeway")
+    esc = DOC.split("<!-- escrow:begin -->")[1].split("<!-- escrow:end -->")[0].strip()
+    assert esc == escrow_table(ROWS, "Escrow per fault, Causeway runs (TASK-311)").strip()
+    held = [r for r in ROWS if r["strategy"] == "causeway" and r["hold_s"] is not None]
+    assert {r["hold_events"] for r in held} == {4}
+    assert f"{min(r['hold_s'] for r in held):.2f}–{max(r['hold_s'] for r in held):.2f} s" in DOC

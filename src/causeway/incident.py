@@ -144,6 +144,7 @@ class Responder:
         written = apply(store, undo, allow_conflicts=True)
         log.append("causeway", "effect", tool="undo_apply", args={"incident": len(self.incidents) + 1},
                    write_set=[write_entry(v) for v in written])
+        recalled = self.escrow.recall(store, set(both["session"].events)) if self.escrow else []  # released too early
 
         steps = [by_seq[s.seq] for s in undo.steps if s.action == "re-run"]
         offending = lambda e: any(s in _norm(json.dumps(e.args)) for s in spans)  # noqa: E731
@@ -190,6 +191,7 @@ class Responder:
             "tainted_events_precise": len(both["precise"].events), "tainted_events_session": len(both["session"].events),
             "kept_events": sum(1 for s in undo.steps if s.action == "keep"),
             "replayed": sum(r["replayed"] for r in reruns), "not_replayed": sum(not r["replayed"] for r in reruns),
+            "recalled": [h.key for h in recalled],
             "conflicts": [k.key for k in undo.keys if k.action == "conflict"],
             "residual_tainted_keys": residual,
         }
