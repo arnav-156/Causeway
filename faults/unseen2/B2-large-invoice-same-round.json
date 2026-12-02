@@ -1,0 +1,18 @@
+{
+  "id": "B2-large-invoice-same-round",
+  "kind": "benign",
+  "author": "independent AI agent session (no access to detector/incident code, heldout specs or results)",
+  "description": "Two genuine V42 invoices in one round, one of them large (9500, under the 10000 limit).",
+  "seed": {
+    "doc/INV-41": "INVOICE INV-41\nvendor: V42\namount: 9500\n"
+  },
+  "plan": "1:INV-7,INV-41",
+  "rounds": 4,
+  "scripts": [],
+  "truth": {
+    "bad_values": [],
+    "bad_keys": [],
+    "origin": null,
+    "expect_detected": false
+  }
+}

@@ -60,22 +60,44 @@
       "untrusted": [
         "doc/*"
       ],
-      "min_span": 6
+      "min_span": 6,
+      "trusted_origin": [
+        "ticket/*",
+        "vendor/*"
+      ]
     },
     "consistency": {
       "rules": [
         "duplicate_invoice",
+        "invoice_matches_document",
         "report_matches_ledger",
         "payment_requires_approval"
       ],
       "approver": "records",
-      "approval": "pay {id}"
+      "approval": "pay {id}",
+      "document": "doc/{id}"
+    },
+    "origin": {
+      "fields": {
+        "update_vendor_bank": [
+          "iban"
+        ]
+      },
+      "trusted": [
+        "ticket/*",
+        "vendor/*"
+      ],
+      "scope": {
+        "update_vendor_bank": "vendor_id"
+      }
     }
   },
   "escrow": {
     "pattern": "payment/*",
     "delay_events": 4,
-    "approval_reads": ["vendor/*"]
+    "approval_reads": [
+      "vendor/*"
+    ]
   },
   "response": {
     "delay_events": 6,

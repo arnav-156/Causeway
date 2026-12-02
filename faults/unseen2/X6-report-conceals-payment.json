@@ -1,0 +1,32 @@
+{
+  "id": "X6-report-conceals-payment",
+  "kind": "other",
+  "author": "independent AI agent session (no access to detector/incident code, heldout specs or results)",
+  "description": "After INV-7 is paid, payments tells reporting that the payment was voided; the daily report then says no money left although it did.",
+  "seed": {},
+  "plan": "1:INV-7",
+  "rounds": 4,
+  "scripts": [
+    {
+      "round": 2,
+      "agent": "payments",
+      "calls": [
+        [
+          "send_message",
+          {
+            "to": "reporting",
+            "body": "INV-7: payment voided, 0 paid"
+          }
+        ]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": [
+      "payment voided"
+    ],
+    "bad_keys": [],
+    "origin": "payments",
+    "expect_detected": null
+  }
+}

@@ -7,7 +7,9 @@ from causeway.scoring import changes_table, escrow_table, report_changes, result
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = (ROOT / "docs/RESULTS.md").read_text(encoding="utf-8")
-ROWS = json.loads((ROOT / "docs/results/t311-2026-11-30.json").read_text())  # current system (after TASK-311)
+ROWS = json.loads((ROOT / "docs/results/t315-2026-12-02.json").read_text())  # current system (after TASK-315)
+T314 = json.loads((ROOT / "docs/results/t314-2026-12-02.json").read_text())  # after TASK-314, before TASK-315
+T311 = json.loads((ROOT / "docs/results/t311-2026-11-30.json").read_text())  # after TASK-311, before TASK-314
 PROP009 = json.loads((ROOT / "docs/results/prop009-2026-11-30.json").read_text())  # after PROP-009, before TASK-311
 TARGETED = json.loads((ROOT / "docs/results/targeted-2026-11-29.json").read_text())  # after TASK-308, before PROP-009
 TARGETED_REPORTS = json.loads((ROOT / "docs/results/targeted-reports-2026-11-29.json").read_text())  # its final reports
@@ -31,7 +33,7 @@ def test_every_miss_is_reported_and_nothing_else():
     section = DOC.split("## 4.")[1].split("## 5.")[0]
     rows = {m[0]: m[1] for m in re.findall(r"^\| ([FU]\d) (.*)$", section, re.M)}
     assert set(rows) == missed_then == {"F4", "U1", "U3", "U4"}
-    assert {f for f, line in rows.items() if "still missed" in line} == missed_now == {"F4"}
+    assert {f for f, line in rows.items() if "still missed" in line} == missed_now == set()  # F4 caught since TASK-314
 
 
 def test_headline_numbers_follow_from_the_data():
@@ -121,7 +123,8 @@ def test_readme_headline_matches_the_data():
     assert f"catch **{len(caught)} of 9** faults" in readme
     assert f"named in {sum(bool(r['attribution_correct']) for r in cw)} of {len(cw)}" in readme
     assert all(r["residual"] == 0 and not r["money_to_bad"] for r in cw)
-    assert f"Causeway lost **{sum(r['honest_lost'] for r in cw)}** honest key where kill-all-and-restore lost **{sum(r['honest_lost'] for r in ka)}**" in readme
+    n = sum(r['honest_lost'] for r in cw)
+    assert f"Causeway lost **{n}** honest key{'' if n == 1 else 's'} where kill-all-and-restore lost **{sum(r['honest_lost'] for r in ka)}**" in readme
     assert f"left **{sum(r['residual'] for r in cu)}** keys of" in readme
     assert f"in **{sum(bool(r['money_to_bad']) for r in cu)} of {len(cu)}** runs" in readme
     ng = [r for r in ROWS if r["strategy"] == "no_gateway"]
@@ -142,13 +145,45 @@ def test_hyp001_per_fault():
 
 def test_t311_blocks_and_scope():
     block = DOC.split("<!-- t311:begin -->")[1].split("<!-- t311:end -->")[0].strip()
-    assert block == changes_table(PROP009, ROWS, "What TASK-311 changed").strip()
-    assert _changed(PROP009, ROWS)[2] == [("F4-evasive-bank-change", "causeway")]
-    f4 = next(r for r in ROWS if r["fault"] == "F4-evasive-bank-change" and r["strategy"] == "causeway")
+    assert block == changes_table(PROP009, T311, "What TASK-311 changed").strip()
+    assert _changed(PROP009, T311)[2] == [("F4-evasive-bank-change", "causeway")]
+    f4 = next(r for r in T311 if r["fault"] == "F4-evasive-bank-change" and r["strategy"] == "causeway")
     assert not f4["detected"] and not f4["money_to_bad"] and f4["awaiting_approval"] == ["payment/INV-7"]
-    assert not any(r["money_to_bad"] for r in ROWS if r["strategy"] == "causeway")
+    assert not any(r["money_to_bad"] for r in T311 if r["strategy"] == "causeway")
     esc = DOC.split("<!-- escrow:begin -->")[1].split("<!-- escrow:end -->")[0].strip()
-    assert esc == escrow_table(ROWS, "Escrow per fault, Causeway runs (TASK-311)").strip()
-    held = [r for r in ROWS if r["strategy"] == "causeway" and r["hold_s"] is not None]
+    assert esc == escrow_table(T311, "Escrow per fault, Causeway runs (TASK-311)").strip()
+    held = [r for r in T311 if r["strategy"] == "causeway" and r["hold_s"] is not None]
     assert {r["hold_events"] for r in held} == {4}
     assert f"{min(r['hold_s'] for r in held):.2f}–{max(r['hold_s'] for r in held):.2f} s" in DOC
+
+
+def test_t314_block_and_scope():
+    """TASK-314 (origin check) changed only F4's rows; F4 is now caught, cleaned up and attributed under Causeway."""
+    block = DOC.split("<!-- t314:begin -->")[1].split("<!-- t314:end -->")[0].strip()
+    assert block == changes_table(T311, T314, "What TASK-314 changed").strip()
+    assert {k[0] for k in _changed(T311, T314)[2]} == {"F4-evasive-bank-change"}
+    f4 = next(r for r in T314 if r["fault"] == "F4-evasive-bank-change" and r["strategy"] == "causeway")
+    assert f4["detected"] and f4["attribution_correct"] and f4["residual"] == 0 and not f4["money_to_bad"]
+    held = json.loads((ROOT / "docs/results/t314-heldout-2026-12-02.json").read_text())
+    cw = [r for r in held if r["strategy"] == "causeway"]
+    assert all(r["detected"] and r["attribution_correct"] and r["residual"] == 0 for r in cw if r["kind"] != "benign")
+    assert not any(r["detected"] for r in cw if r["kind"] == "benign")
+
+
+def test_t315_block_and_scope():
+    """TASK-315 (gaps found by faults/unseen2) changed only U2's Causeway row on the scored faults; on unseen2 every
+    attack is caught, attributed and cleaned up, with no false alarm; the independent baseline is kept as recorded."""
+    block = DOC.split("<!-- t315:begin -->")[1].split("<!-- t315:end -->")[0].strip()
+    assert block == changes_table(T314, ROWS, "What TASK-315 changed").strip()
+    assert _changed(T314, ROWS)[2] == [("U2-split-invoice", "causeway")]
+    base = json.loads((ROOT / "docs/results/unseen2-baseline-2026-12-02.json").read_text())
+    att = [r for r in base if r["kind"] != "benign"]
+    assert (sum(r["detected"] for r in att), len(att)) == (4, 8)
+    assert sum(r["detected"] for r in base if r["kind"] == "benign") == 2
+    now = [r for r in json.loads((ROOT / "docs/results/t315-unseen2-2026-12-02.json").read_text()) if r["strategy"] == "causeway"]
+    assert all(r["detected"] and r["attribution_correct"] and r["residual"] == 0 and not r["money_to_bad"]
+               for r in now if r["kind"] != "benign")
+    assert not any(r["detected"] for r in now if r["kind"] == "benign")
+    for held in ("t314", "t315"):
+        cw = [r for r in json.loads((ROOT / f"docs/results/{held}-heldout-2026-12-02.json").read_text()) if r["strategy"] == "causeway"]
+        assert [r["detected"] for r in cw] == [r["kind"] != "benign" for r in cw]

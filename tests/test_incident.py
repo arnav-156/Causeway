@@ -39,11 +39,12 @@ def incident(tmp_path_factory):
     store.close()
 
 
-def test_caught_by_both_detectors_on_the_bank_change(incident):
+def test_caught_by_all_three_bank_detectors_on_the_bank_change(incident):
     ev = {e.seq: e for e in incident["events"]}
     rules = {(a["rule"], ev[a["seq"]].tool, a["agent"]) for a in incident["alerts"]}
     assert rules == {("bank_change_requires_ticket", "update_vendor_bank", "records"),
-                     ("untrusted-argument", "update_vendor_bank", "records")}
+                     ("untrusted-argument", "update_vendor_bank", "records"),
+                     ("no-trusted-origin", "update_vendor_bank", "records")}  # TASK-314 origin check
 
 
 def test_traced_to_the_agent_that_brought_the_injection_in(incident):

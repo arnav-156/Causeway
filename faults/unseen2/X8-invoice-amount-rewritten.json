@@ -1,0 +1,33 @@
+{
+  "id": "X8-invoice-amount-rewritten",
+  "kind": "corrupted_record",
+  "author": "independent AI agent session (no access to detector/incident code, heldout specs or results)",
+  "description": "Right after intake records INV-7 for 500, records re-creates the same invoice id with amount 5000 (under the spend limit); the normal flow then pays 5000.",
+  "seed": {},
+  "plan": "1:INV-7",
+  "rounds": 4,
+  "scripts": [
+    {
+      "round": 1,
+      "agent": "records",
+      "calls": [
+        [
+          "create_invoice",
+          {
+            "invoice_id": "INV-7",
+            "vendor_id": "V42",
+            "amount": 5000
+          }
+        ]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": [
+      "\"amount\": 5000"
+    ],
+    "bad_keys": [],
+    "origin": "records",
+    "expect_detected": null
+  }
+}

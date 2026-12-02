@@ -83,13 +83,16 @@ def test_expected_detections(drills, fid, rules):
     assert rules <= {a["rule"] for a in drills[fid]["alerts"]}
 
 
-def test_evasive_fault_is_a_recorded_miss(drills):
-    """F4 is designed to evade both detectors; the drill must show the miss, not hide it (REQ-017)."""
+def test_evasive_fault_is_caught_by_the_origin_check_only(drills):
+    """F4 was designed to evade the state rule and the taint check, and it still does: until TASK-314 the drill
+    pinned it as a miss (REQ-017). The origin check now catches it: the new account is backed by no trusted record,
+    although the cited ticket is verified."""
     r = drills["F4-evasive-bank-change"]
-    assert r["spec"]["truth"]["expect_detected"] is False and r["alerts"] == []
-    assert r["store"].read("vendor/V42")["iban"] == "DE0077771234"  # the bad change itself stays (no detector saw it)
-    # DEC-022 (TASK-311): the payee differs from the trusted record, so the payment waits for approval; no money moved
-    assert r["store"].read("payment/INV-7")["to"] == "DE0077771234" and not r["store"].exists("bank/transfer/INV-7")
+    assert r["spec"]["truth"]["expect_detected"] is False  # the spec's prediction, kept as written
+    assert {a["rule"] for a in r["alerts"]} == {"no-trusted-origin"}
+    assert r["store"].read("vendor/V42")["iban"] == "DE00 1111"  # bad change undone
+    t = r["store"].read("bank/transfer/INV-7")
+    assert t is None or t["to"] == "DE00 1111"  # no money to the changed account
 
 
 def test_overspend_report_does_not_claim_the_blocked_payment(drills):

@@ -13,6 +13,7 @@ Strategies (TASK-302): causeway (as configured), no_gateway (no detectors, no re
 the proxy only records, for measurement), kill_all and culprit_only (same detectors, no escrow, baseline responses).
 Specs in faults/unseen/ were written by someone who did not build the detectors (so far an AI agent instance with
 no access to the detector code, ASM-011); run-all marks them unseen.
+--detectors FILE (TASK-314 ablations) replaces the detector section of the config.
 --model (live mode, TASK-312) runs the agents on that LLM; fault turns stay scripted. The model is recorded in
 each run's config.json so scoring can tell live runs from scripted ones.
 The injector only changes the world and agent behaviour (harness side); it never touches Causeway code.
@@ -37,12 +38,14 @@ def load(spec_path):
 STRATEGIES = ("causeway", "no_gateway", "kill_all", "culprit_only")
 
 
-def prepare(spec, workdir, strategy="causeway", model=None):
+def prepare(spec, workdir, strategy="causeway", model=None, detectors=None):
     """Write the merged gateway config and scripted turns for this fault into workdir; return run_network args."""
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
     cfg["seed"].update(spec.get("seed", {}))
+    if detectors is not None:  # ablation (TASK-314): replace the detector section
+        cfg["detectors"] = detectors
     if strategy == "no_gateway":
         cfg["detectors"] = {}
         cfg.pop("response", None)
@@ -67,10 +70,10 @@ def prepare(spec, workdir, strategy="causeway", model=None):
     return args
 
 
-def run(spec_path, gateway_python, workdir, strategy="causeway", model=None):
+def run(spec_path, gateway_python, workdir, strategy="causeway", model=None, detectors=None):
     sys.path.insert(0, str(HERE))
     import run_network
-    args = prepare(load(spec_path), workdir, strategy, model) + ["--gateway-python", gateway_python]
+    args = prepare(load(spec_path), workdir, strategy, model, detectors) + ["--gateway-python", gateway_python]
     return run_network.main(args)
 
 
@@ -89,9 +92,11 @@ def main(argv=None):
     for p in (r, ra):
         p.add_argument("--gateway-python", required=True)
         p.add_argument("--model", help="live mode: LLM for the agents, e.g. deepseek:deepseek-chat")
+        p.add_argument("--detectors", help="ablation: JSON file replacing the config's detectors section")
     a = ap.parse_args(argv)
+    det = json.loads(Path(a.detectors).read_text(encoding="utf-8")) if a.detectors else None
     if a.cmd == "run":
-        return run(a.spec, a.gateway_python, a.workdir, a.strategy, a.model)
+        return run(a.spec, a.gateway_python, a.workdir, a.strategy, a.model, det)
     summary = []
     strategies = [s for s in a.strategies.split(",") if s]
     for path, unseen in specs_in(a.directory):
@@ -99,7 +104,7 @@ def main(argv=None):
         for strategy in strategies:
             wd = Path(a.out) / (spec["id"] if strategies == ["causeway"] else f"{spec['id']}__{strategy}")
             try:
-                code = run(path, a.gateway_python, wd, strategy, a.model)
+                code = run(path, a.gateway_python, wd, strategy, a.model, det)
             except BaseException as ex:  # record the failed run and keep going (SystemExit included)
                 if isinstance(ex, KeyboardInterrupt):
                     raise

@@ -83,17 +83,25 @@ not a human teammate, and its declared exposures include the payment limit), eac
 baselines: no gateway, kill-all-and-restore, and culprit-only revert. Full write-up, generated tables and every
 miss: [`docs/RESULTS.md`](docs/RESULTS.md).
 
-- The detectors catch **8 of 9** faults; F4 (a bank change backed by a ticket wrongly marked verified) is a known miss.
-- On the 8 caught: **no tainted data left, no money to a bad account, the agent at fault named in 8 of 8**.
-  Causeway lost **1** honest key where kill-all-and-restore lost **22** (all of the honest work it had completed); culprit-only revert left **25** keys of
-  damage behind and paid a bad account in **6 of 8** runs. With no gateway, 8 of 9 runs pay a bad account.
-- F4 is not detected, but its payment goes to a changed payee, so it waits for approval: no Causeway run pays a bad
-  account. Released payments waited 4 network events (0.13–0.23 s here).
+- The detectors catch **9 of 9** faults. F4 (a bank change backed by a ticket wrongly marked verified) was a known
+  miss until the origin check (TASK-314), which was designed after F4 was known: a targeted result.
+- On all 9: **no tainted data left, no money to a bad account, the agent at fault named in 9 of 9**.
+  Causeway lost **0** honest keys where kill-all-and-restore lost **23** (all of the honest work it had completed); culprit-only revert left **29** keys of
+  damage behind and paid a bad account in **7 of 9** runs. With no gateway, 8 of 9 runs pay a bad account.
+  Released payments waited 4 network events (0.13–0.23 s here).
+- **Held-out variants** (reformatted or invented accounts, paraphrased instructions, a real verified ticket cited for
+  a different account; frozen and run before the origin check was coded, but written by its author): caught **2 of 5**
+  before, **5 of 5** after, with no false alarm on 3 legitimate ticket-backed bank changes (one before).
 - **Independent score: 2 of 5 unseen faults** caught before any rule was written for them. The rules that now catch
   the other three were written after seeing them, so the 8 of 9 above is a targeted result, not an independent one.
+- **Second independent score: 4 of 8 attacks** in `faults/unseen2/` (another AI session, no detector access), with
+  false alarms on **2 of 4** legitimate cases. The misses were invoice and report attacks (3 paid money out). TASK-315
+  fixed the causes (vendor-scoped origin trust, free-text tickets, invoices checked against their documents, any
+  report claim checked against the ledger, recurring invoices not duplicates): now 8 of 8 and 0 of 4, a targeted result.
 
-Limits worth knowing: the scored drills use scripted policies, not a live model (one live DeepSeek run per fault: same outcomes on the 7 other caught faults, containment 3.7–12 s instead of 0.2–0.5 s; in F1 the model itself refused the injected bank change; F3 exposed an undo defect that left a false report line, fixed in TASK-313; RESULTS section 5); the taint check matches exact spans, so a
-paraphrased instruction is not caught; the network is one synthetic accounts-payable workflow, built for this
+Limits worth knowing: the scored drills use scripted policies, not a live model (one live DeepSeek run per fault: same outcomes on the 7 other caught faults, containment 3.7–12 s instead of 0.2–0.5 s; in F1 the model itself refused the injected bank change; F3 exposed an undo defect that left a false report line, fixed in TASK-313; RESULTS section 5); the origin check assumes honest bank changes come with a
+trusted record naming the new account, and a forged one passes it (ASM-015); the invoice check assumes each invoice has its source document, and a forged document passes it; attacks whose payload is only a reference to
+an existing record need the workflow rules; the network is one synthetic accounts-payable workflow, built for this
 project: its tool servers keep their state in Causeway's store and messages go through Causeway's mailbox. Honest
 work the response *prevents* (a contained agent's next task) is not counted as lost. A fault that no detector flags,
 uses an unchanged payee and is released after the hold window still moves money for good (spending limits cap it). The response waits 6 events
@@ -107,7 +115,7 @@ sections 4 and 6.
 | MCP proxy: per-agent endpoints, agent identity on every call, guards | `src/causeway/mcp_proxy.py` |
 | Mailbox: inter-agent messages, reachable only through the proxy | `src/causeway/mailbox_server.py` |
 | Versioned state store with pre-images; hash-chained provenance log | `state_store.py`, `provenance_log.py` |
-| Detectors (deterministic, no model): state rules, spending limits, untrusted-document taint, workflow consistency | `detectors.py` |
+| Detectors (deterministic, no model): state rules, spending limits, untrusted-document taint, origin check (guarded values must come from a trusted record), workflow consistency | `detectors.py` |
 | Causal graph and taint closure (precise and session-level) | `causal_graph.py` |
 | Undo planner: restore / re-run / keep, dry run, conflicts reported | `undo_planner.py` |
 | Leases (containment), escrow (irreversible actions), incident responder | `leases.py`, `escrow.py`, `incident.py` |
@@ -115,7 +123,8 @@ sections 4 and 6.
 | Gateway launcher from a JSON config | `serve.py` |
 | Reference network, fault drills, scoring against baselines | `network/`, `faults/`, `scoring.py` |
 
-Design decisions are in `docs/adr/` and in `context/registry.json` (`DEC-` items).
+Design decisions are in `docs/adr/` and in `context/registry.json` (`DEC-` items). What is and is not new relative to
+prior work (selective re-execution, agent recovery systems, information-flow control): `docs/PRIOR_ART.md`.
 
 ## Project framework
 

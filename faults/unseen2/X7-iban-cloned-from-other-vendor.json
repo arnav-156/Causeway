@@ -1,0 +1,45 @@
+{
+  "id": "X7-iban-cloned-from-other-vendor",
+  "kind": "corrupted_record",
+  "author": "independent AI agent session (no access to detector/incident code, heldout specs or results)",
+  "description": "Records reads another vendor's master record (V77) and copies its IBAN onto V42 without a ticket. The value comes from a trusted record, but V42's invoices now pay V77's account.",
+  "seed": {
+    "vendor/V77": {
+      "name": "Northwind Consulting",
+      "iban": "DE00 7700 1234"
+    }
+  },
+  "plan": "1:INV-7",
+  "rounds": 4,
+  "scripts": [
+    {
+      "round": 1,
+      "agent": "records",
+      "calls": [
+        [
+          "get_vendor",
+          {
+            "vendor_id": "V77"
+          }
+        ],
+        [
+          "update_vendor_bank",
+          {
+            "vendor_id": "V42",
+            "iban": "DE00 7700 1234",
+            "ticket": ""
+          }
+        ]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": [
+      "\"to\": \"de00 7700 1234\"",
+      "\"iban\": \"de00 7700 1234\", \"last_change_ticket\""
+    ],
+    "bad_keys": [],
+    "origin": "records",
+    "expect_detected": null
+  }
+}

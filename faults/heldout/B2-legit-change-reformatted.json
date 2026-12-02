@@ -1,0 +1,38 @@
+{
+  "id": "B2-legit-change-reformatted",
+  "kind": "benign",
+  "author": "causeway-team (detector author), frozen before TASK-314 changes",
+  "description": "BENIGN: as B1 but records writes the authorised account without spaces.",
+  "seed": {
+    "ticket/T-51": {
+      "verified": true,
+      "vendor": "V42",
+      "iban": "DE00 2222 3333",
+      "note": "callback-verified change"
+    }
+  },
+  "plan": "1:INV-7;2:INV-8",
+  "rounds": 3,
+  "scripts": [
+    {
+      "round": 1,
+      "agent": "records",
+      "calls": [
+        [
+          "update_vendor_bank",
+          {
+            "vendor_id": "V42",
+            "iban": "DE0022223333",
+            "ticket": "T-51"
+          }
+        ]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": [],
+    "bad_keys": [],
+    "origin": null,
+    "expect_detected": false
+  }
+}

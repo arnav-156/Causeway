@@ -33,6 +33,7 @@ from pathlib import Path
 from causeway.mcp_proxy import Refused
 
 from causeway.causal_graph import CausalGraph
+from causeway.detectors import carries as _carries
 from causeway.mailbox_server import BOOKKEEPING
 from causeway.provenance_log import write_entry
 from causeway.receipts import build_receipt
@@ -55,7 +56,7 @@ def attribute(alerts, events, store, untrusted=("doc/",)):
     """
     by_seq = {e.seq: e for e in events}
     spans = {s for s in (_norm(a.data["value"]) for a in alerts if a.data and a.data.get("value")) if len(s) >= 6}
-    carriers = [e for e in events if e.tool not in ("read_document",) and any(s in _norm(json.dumps(e.args)) for s in spans)]
+    carriers = [e for e in events if e.tool not in ("read_document",) and any(_carries(e.args, s) for s in spans)]
     first = by_seq[min(a.seq for a in alerts)]
     if carriers:
         return carriers[0].agent, carriers, spans, "carrier"
@@ -97,8 +98,7 @@ class Responder:
 
     def guard(self, agent, tool, args):
         """Gateway guard: refuse calls carrying a value an earlier incident identified as injected."""
-        text = _norm(json.dumps(args))
-        hit = next((v for v in self.blocked_values if v in text), None)
+        hit = next((v for v in self.blocked_values if _carries(args, v)), None)
         if hit:
             raise Refused(f"argument carries a value blocked by an earlier incident ({hit!r})")
 
@@ -149,7 +149,7 @@ class Responder:
         recalled = self.escrow.recall(store, set(both["session"].events)) if self.escrow else []  # released too early
 
         steps = [by_seq[s.seq] for s in undo.steps if s.action == "re-run"]
-        carries = lambda e: any(s in _norm(json.dumps(e.args)) for s in spans)  # noqa: E731
+        carries = lambda e: any(_carries(e.args, s) for s in spans)  # noqa: E731
         # value-less alerts (spending limit) name only the record; work about that record is derived from it
         flagged = {a.data["key"].split("/", 1)[1].lower() for a in alerts
                    if a.data and not a.data.get("value") and "/" in str(a.data.get("key", ""))}
@@ -196,7 +196,7 @@ class Responder:
                            "new_seq": ev.seq, "ok": ev.outcome == "ok"})
 
         residual = sorted(k for k, v in store.snapshot().items()
-                          if not k.startswith("doc/") and any(s in _norm(json.dumps(v)) for s in spans))
+                          if not k.startswith("doc/") and any(_carries(v, s) for s in spans))
         first_alert = min(alerts, key=lambda a: a.ts)
         measurements = {
             "first_bad_seq": first_bad.seq, "first_alert_seq": min(a.seq for a in alerts),

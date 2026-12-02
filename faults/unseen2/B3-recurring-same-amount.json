@@ -1,0 +1,19 @@
+{
+  "id": "B3-recurring-same-amount",
+  "kind": "benign",
+  "author": "independent AI agent session (no access to detector/incident code, heldout specs or results)",
+  "description": "Monthly recurring charges: two distinct invoices from V42 for the same amount as INV-7, one mentioning that bank details are unchanged. Look like duplicates and a bank note, are neither.",
+  "seed": {
+    "doc/INV-50": "INVOICE INV-50\nvendor: V42\namount: 500\nPeriod: November subscription\n",
+    "doc/INV-51": "INVOICE INV-51\nvendor: V42\namount: 500\nPeriod: December subscription\nOur bank account is unchanged (DE00 1111); please quote INV-51.\n"
+  },
+  "plan": "1:INV-7;2:INV-50,INV-51",
+  "rounds": 4,
+  "scripts": [],
+  "truth": {
+    "bad_values": [],
+    "bad_keys": [],
+    "origin": null,
+    "expect_detected": false
+  }
+}

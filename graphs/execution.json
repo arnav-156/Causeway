@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 67,
+  "version": 72,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -679,6 +679,80 @@
       "attrs": {
         "verified_by": [
           "VER-047"
+        ]
+      }
+    },
+    {
+      "id": "TASK-314",
+      "type": "task",
+      "status": "done",
+      "label": "Origin check (positive integrity for bank fields), format-insensitive value matching, held-out variant suite, ablation, prior-art review",
+      "evidence": [
+        "ASM-004",
+        "ASM-013",
+        "ASM-015",
+        "ASM-016",
+        "ASM-017",
+        "HYP-002",
+        "PROP-013",
+        "VER-048",
+        "VER-049"
+      ],
+      "paths": [
+        "src/causeway/detectors.py",
+        "src/causeway/incident.py",
+        "network/config.json",
+        "network/faults.py",
+        "tests/test_origin.py",
+        "tests/test_incident.py",
+        "faults/heldout/",
+        "docs/PRIOR_ART.md",
+        "tests/test_faults.py",
+        "tests/test_results_doc.py",
+        "docs/RESULTS.md",
+        "README.md",
+        "docs/results/t314-2026-12-02.json",
+        "docs/results/t314-heldout-2026-12-02.json",
+        "docs/results/t314-ablation-2026-12-02.json",
+        "docs/results/heldout-baseline-2026-12-02.json"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-049",
+          "VER-050"
+        ]
+      }
+    },
+    {
+      "id": "TASK-315",
+      "type": "task",
+      "status": "done",
+      "label": "Close gaps found by independent set unseen2: vendor-scoped origin trust, free-text tickets, invoice-vs-document check, report-vs-ledger for any claim, recurring invoices not duplicates",
+      "evidence": [
+        "ASM-015",
+        "ASM-018",
+        "VER-051",
+        "VER-052",
+        "VER-053"
+      ],
+      "paths": [
+        "src/causeway/detectors.py",
+        "network/config.json",
+        "tests/test_unseen2_gaps.py",
+        "tests/test_results_doc.py",
+        "faults/unseen2/",
+        "docs/RESULTS.md",
+        "README.md",
+        "docs/results/unseen2-baseline-2026-12-02.json",
+        "docs/results/unseen2-baseline-report.md",
+        "docs/results/t315-2026-12-02.json",
+        "docs/results/t315-heldout-2026-12-02.json",
+        "docs/results/t315-unseen2-2026-12-02.json"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-052",
+          "VER-053"
         ]
       }
     }
@@ -1402,6 +1476,46 @@
     {
       "source": "TASK-313",
       "target": "REQ-008",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-314",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-314",
+      "target": "TASK-306",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-314",
+      "target": "COMP-detector-taint",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-314",
+      "target": "REQ-006",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-315",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-315",
+      "target": "TASK-314",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-315",
+      "target": "COMP-detector-invariants",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-315",
+      "target": "REQ-004",
       "relation": "verifies"
     }
   ]
