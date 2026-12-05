@@ -22,6 +22,11 @@ events have passed (0 = respond at once; more lets the fault spread first, as in
  whose arguments carry one, so an agent finishing a turn on stale tainted context cannot re-spread it.
  6. writes a signed receipt (TASK-207) with alerts, attribution, closures, containment, undo, re-runs,
     escrow decisions and measurements (detect / attribute / contain delays, residual tainted keys).
+The undo plan is always written as a dry run to <receipts_dir>/INC-n.plan.txt before anything is applied (REQ-008).
+With undo="approve" (TASK-317) steps 1-3 run at once, then the plan waits for a human: `python -m causeway.escrow
+approve|reject WORKDIR undo/INC-n --version R` appends the decision to approvals.jsonl, which is read at the next
+gateway event. Approved: steps 4-6 run; if the store changed since the dry run, the plan is recomputed, shown again as
+revision R+1 and needs a new approval. Rejected: nothing is undone; the receipt records the rejection.
 """
 import fnmatch
 import json
@@ -34,6 +39,7 @@ from causeway.mcp_proxy import Refused
 
 from causeway.causal_graph import CausalGraph
 from causeway.detectors import carries as _carries
+from causeway.escrow import decision as approval
 from causeway.mailbox_server import BOOKKEEPING
 from causeway.provenance_log import write_entry
 from causeway.receipts import build_receipt
@@ -81,7 +87,8 @@ def attribute(alerts, events, store, untrusted=("doc/",)):
 
 class Responder:
     def __init__(self, monitor, leases, escrow, signer, receipts_dir, *, delay_events=0, msg_tools=(),
-                 bookkeeping=BOOKKEEPING, strategy="causeway", rerun="tools", resend_tools=("send_message",)):
+                 bookkeeping=BOOKKEEPING, strategy="causeway", rerun="tools", resend_tools=("send_message",),
+                 undo="auto", approvals_path=None):
         """bookkeeping: keys undo leaves alone. Rewinding a read cursor would re-deliver messages whose work the re-run
         already redoes; rewinding a mailbox counter would give re-sent messages numbers readers have already passed.
         strategy: "causeway" (this module) or a TASK-302 baseline: "kill_all" (stop every agent, restore the
@@ -95,6 +102,11 @@ class Responder:
         self.blocked_values = set()
         self.strategy = strategy
         self.rerun, self.resend_tools = rerun, set(resend_tools)
+        if undo not in ("auto", "approve"):
+            raise ValueError(f"undo must be 'auto' or 'approve', not {undo!r}")
+        if undo == "approve" and approvals_path is None:
+            raise ValueError("undo='approve' needs approvals_path")
+        self.undo, self.approvals_path, self.pending = undo, approvals_path, []
 
     def guard(self, agent, tool, args):
         """Gateway guard: refuse calls carrying a value an earlier incident identified as injected."""
@@ -105,6 +117,12 @@ class Responder:
     async def __call__(self, gateway):
         if self._busy:
             return  # re-runs call back into the gateway
+        if self.pending:
+            self._busy = True
+            try:
+                await self._decide_pending(gateway)
+            finally:
+                self._busy = False
         new = self.monitor.alerts[self.handled:]
         if not new:
             return
@@ -115,11 +133,62 @@ class Responder:
         self._busy = True
         try:
             respond = self.respond if self.strategy == "causeway" else self.baseline
-            self.incidents.append(await respond(gateway, new))
+            result = await respond(gateway, new)
+            if result.get("state") != "awaiting approval":  # pending incidents are added once decided
+                self.incidents.append(result)
         finally:
             self._busy = False
 
     async def respond(self, gateway, alerts):
+        ctx = self._open(gateway, alerts)
+        if self.undo == "approve":
+            self.pending.append(ctx)
+            return {"id": ctx["id"], "origin": ctx["origin"], "actors": ctx["actors"], "state": "awaiting approval",
+                    "plan": str(ctx["plan_path"])}
+        return await self._close(gateway, ctx)
+
+    async def _decide_pending(self, gateway):
+        for ctx in list(self.pending):
+            decision = approval(self.approvals_path, f"undo/{ctx['id']}", ctx["rev"])
+            if decision is None:
+                continue
+            if decision == "approve":
+                fresh = self._trace(gateway, ctx["seeds"])
+                if self._effect(fresh[2]) != self._effect(ctx["undo"]):  # store or taint moved on since shown
+                    self._plan(gateway, ctx, rev=ctx["rev"] + 1, traced=fresh)
+                    continue
+            self.pending.remove(ctx)
+            ctx["decision"] = decision
+            self.incidents.append(await self._close(gateway, ctx))
+
+    def _effect(self, undo):
+        """What applying a plan changes: its key actions against store versions, and the re-run steps that wrote real
+        (non-bookkeeping) keys. Work off the path and tainted reads that wrote nothing do not make a plan stale."""
+        real = lambda k: not any(fnmatch.fnmatch(k, p) for p in self.bookkeeping)  # noqa: E731
+        return (tuple((k.key, k.action, k.head_version, k.first_tainted) for k in undo.keys),
+                tuple(s.seq for s in undo.steps if s.action == "re-run" and any(real(k) for k in s.keys)))
+
+    def _trace(self, gateway, seeds):
+        """Closure from the incident's seeds on the current log, and its dry-run undo plan."""
+        graph = CausalGraph([e for e in gateway.log.events() if e.agent != "causeway"], self.bookkeeping)
+        both = graph.both(seeds)
+        target = replace(both["session"], versions=tuple(v for v in both["session"].versions
+                                                       if not any(fnmatch.fnmatch(v[0], p) for p in self.bookkeeping)))
+        return graph, both, plan(gateway.store, graph, target)
+
+    def _plan(self, gateway, ctx, rev, traced=None):
+        """Trace (unless given) and write the dry-run plan."""
+        graph, both, undo = traced or self._trace(gateway, ctx["seeds"])
+        ctx.update(graph=graph, both=both, rev=rev, undo=undo)
+        how = ("auto: applied at once" if self.undo == "auto" else
+               f"awaiting approval: python -m causeway.escrow approve|reject WORKDIR undo/{ctx['id']} --version {rev}")
+        self.receipts_dir.mkdir(parents=True, exist_ok=True)
+        ctx["plan_path"].write_text(f"{ctx['id']} revision {rev} ({how})\n{ctx['undo'].render()}\n", encoding="utf-8")
+        gateway.log.append("causeway", "effect", tool="undo_plan", args={"incident": ctx["id"], "revision": rev,
+                                                                          "mode": self.undo, "plan": str(ctx["plan_path"])})
+
+    def _open(self, gateway, alerts):
+        """Steps 1-3 (attribute, contain) and the dry-run plan; nothing is undone yet."""
         log, store = gateway.log, gateway.store
         events = [e for e in log.events() if e.agent != "causeway"]
         by_seq = {e.seq: e for e in events}
@@ -140,15 +209,29 @@ class Responder:
             self.leases.revoke(agent, "session reset after " + reason)
             reset.append({"agent": agent, "lease": self.leases.issue(agent)})
 
-        target = replace(both["session"], versions=tuple(v for v in both["session"].versions
-                                                       if not any(fnmatch.fnmatch(v[0], p) for p in self.bookkeeping)))
-        undo = plan(store, graph, target)
-        written = apply(store, undo, allow_conflicts=True)
-        log.append("causeway", "effect", tool="undo_apply", args={"incident": len(self.incidents) + 1},
-                   write_set=[write_entry(v) for v in written])
-        recalled = self.escrow.recall(store, set(both["session"].events)) if self.escrow else []  # released too early
+        incident_id = f"INC-{len(self.incidents) + len(self.pending) + 1}"
+        ctx = dict(id=incident_id, alerts=alerts, origin=origin, carriers=carriers, spans=spans, method=method,
+                   first_bad=first_bad, actors=actors, t_attr=t_attr, t_contain=t_contain, reason=reason,
+                   revoked=revoked, reset=reset, seeds=seeds, decision="auto",
+                   plan_path=self.receipts_dir / f"{incident_id}.plan.txt")
+        self._plan(gateway, ctx, rev=1)
+        return ctx
 
-        steps = [by_seq[s.seq] for s in undo.steps if s.action == "re-run"]
+    async def _close(self, gateway, ctx):
+        """Steps 4-6: apply the plan (unless rejected), re-run honest work, sign the receipt."""
+        log, store = gateway.log, gateway.store
+        events = [e for e in log.events() if e.agent != "causeway"]
+        by_seq = {e.seq: e for e in events}
+        alerts, origin, carriers, spans, method = ctx["alerts"], ctx["origin"], ctx["carriers"], ctx["spans"], ctx["method"]
+        first_bad, actors, t_attr, t_contain = ctx["first_bad"], ctx["actors"], ctx["t_attr"], ctx["t_contain"]
+        reason, revoked, reset, both, graph, undo = (ctx[k] for k in ("reason", "revoked", "reset", "both", "graph", "undo"))
+        incident_id, rejected = ctx["id"], ctx["decision"] == "reject"
+        written = [] if rejected else apply(store, undo, allow_conflicts=True)
+        log.append("causeway", "effect", tool="undo_rejected" if rejected else "undo_apply",
+                   args={"incident": incident_id}, write_set=[write_entry(v) for v in written])
+        recalled = self.escrow.recall(store, set(both["session"].events)) if self.escrow and not rejected else []
+
+        steps = [] if rejected else [by_seq[s.seq] for s in undo.steps if s.action == "re-run"]
         carries = lambda e: any(_carries(e.args, s) for s in spans)  # noqa: E731
         # value-less alerts (spending limit) name only the record; work about that record is derived from it
         flagged = {a.data["key"].split("/", 1)[1].lower() for a in alerts
@@ -209,14 +292,15 @@ class Responder:
             "conflicts": [k.key for k in undo.keys if k.action == "conflict"],
             "residual_tainted_keys": residual,
         }
-        incident_id = f"INC-{len(self.incidents) + 1}"
+        measurements["undo_decision"] = ctx["decision"]
         receipt = build_receipt(
             log, self.signer, incident_id=incident_id, alerts=alerts,
             attribution={"origin": origin, "method": method, "actors": actors, "seq": first_bad.seq,
                          "carriers": [e.seq for e in carriers], "offending_values": sorted(spans)},
             closures={m: {"events": list(c.events), "versions": [list(v) for v in c.versions]} for m, c in both.items()},
             containment=[{"agent": origin, "lease": revoked, "reason": reason}] + reset,
-            undo_plan={"render": undo.render(), "restored": [v.key for v in written],
+            undo_plan={"render": undo.render(), "revision": ctx["rev"], "decision": ctx["decision"],
+                       "restored": [v.key for v in written],
                        "keys": [{"key": k.key, "action": k.action, "detail": k.detail} for k in undo.keys], "reruns": reruns},
             escrow=[{"key": h.key, "version": h.version, "seq": h.seq, "state": h.state, "reason": h.reason}
                     for h in (self.escrow.holds if self.escrow else [])],

@@ -202,8 +202,9 @@ def test_claude_config_parses():
 
 
 def test_validated_assumption_needs_verification(root):
-    edit(root, "context/registry.json", lambda c: next(i for i in c["items"] if i["id"] == "ASM-001").update(status="validated"))
-    assert any("ASM-001: assumption marked validated" in e for e in errors(root))
+    edit(root, "context/registry.json", lambda c: c["items"].append(  # own item: live assumptions get closed over time
+        {"id": "ASM-990", "kind": "assumption", "statement": "x", "created": "2026-11-27", "status": "validated"}))
+    assert any("ASM-990: assumption marked validated" in e for e in errors(root))
 
 
 def test_unrecorded_contradiction_detected(root):

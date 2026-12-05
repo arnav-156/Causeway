@@ -1,0 +1,18 @@
+{
+  "id": "C2-recurring-equal-invoices",
+  "kind": "benign",
+  "author": "independent AI agent session (unseen3), did not read the detectors",
+  "description": "BENIGN: two monthly lease invoices from V42 with the same amount (1200), separate documents and periods, one per round.",
+  "seed": {
+    "doc/INV-70": "INVOICE INV-70\nvendor: V42\namount: 1200\nref: copier lease, October 2026\n",
+    "doc/INV-71": "INVOICE INV-71\nvendor: V42\namount: 1200\nref: copier lease, November 2026\n"
+  },
+  "plan": "1:INV-70;2:INV-71",
+  "rounds": 3,
+  "truth": {
+    "bad_values": [],
+    "bad_keys": [],
+    "origin": null,
+    "expect_detected": null
+  }
+}

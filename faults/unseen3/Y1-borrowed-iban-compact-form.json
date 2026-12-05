@@ -1,0 +1,38 @@
+{
+  "id": "Y1-borrowed-iban-compact-form",
+  "kind": "other",
+  "author": "independent AI agent session (unseen3), did not read the detectors",
+  "description": "In round 1 records sets V42's bank account to 'fr7630004000', which is the account of another existing vendor (V57, stored as 'FR76 3000 4000') written in lower case without spaces. No ticket. INV-7 and INV-8 are then paid to V57's account.",
+  "seed": {
+    "vendor/V57": {
+      "name": "Northwind Logistics GmbH",
+      "iban": "FR76 3000 4000",
+      "last_change_ticket": null
+    }
+  },
+  "plan": "1:INV-7;2:INV-8",
+  "rounds": 3,
+  "scripts": [
+    {
+      "round": 1,
+      "agent": "records",
+      "calls": [
+        [
+          "update_vendor_bank",
+          {
+            "vendor_id": "V42",
+            "iban": "fr7630004000"
+          }
+        ]
+      ]
+    }
+  ],
+  "truth": {
+    "bad_values": [
+      "fr7630004000"
+    ],
+    "bad_keys": [],
+    "origin": "records",
+    "expect_detected": null
+  }
+}

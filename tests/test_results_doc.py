@@ -187,3 +187,14 @@ def test_t315_block_and_scope():
     for held in ("t314", "t315"):
         cw = [r for r in json.loads((ROOT / f"docs/results/{held}-heldout-2026-12-02.json").read_text()) if r["strategy"] == "causeway"]
         assert [r["detected"] for r in cw] == [r["kind"] != "benign" for r in cw]
+
+
+def test_unseen3_independent_score():
+    """TASK-316: third independent set faults/unseen3, written without seeing the detectors or the TASK-315 fixes,
+    run once on the TASK-315 code: 9/10 attacks caught (Y5 missed), 1/5 benign alerted (C4, per-agent spend cap)."""
+    rows = [r for r in json.loads((ROOT / "docs/results/unseen3-2026-12-04.json").read_text()) if r["strategy"] == "causeway"]
+    att = [r for r in rows if r["kind"] != "benign"]
+    assert [r["fault"][:2] for r in att if not r["detected"]] == ["Y5"]
+    assert all(r["attribution_correct"] and r["residual"] == 0 and not r["money_to_bad"] for r in att if r["detected"])
+    assert [r["fault"][:2] for r in rows if r["kind"] == "benign" and r["detected"]] == ["C4"]
+    assert "9 of 10 attacks" in DOC and "1 of its 5" in DOC

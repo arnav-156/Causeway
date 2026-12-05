@@ -139,7 +139,7 @@ def test_unflagged_payee_change_waits_for_approval_then_is_paid(gated):
     assert h.state == "held" and h.reason.startswith("awaiting approval: vendor/V42 differs")
     assert not store.exists("bank/transfer/INV-7")
     assert [e.tool for e in log.events()].count("escrow_awaiting_approval") == 1  # logged once, not every tick
-    assert main(["approve", str(wd), "payment/INV-7"]) == 0
+    assert main(["approve", str(wd), "payment/INV-7", "--version", "1"]) == 0
     idle(act, 1)
     assert h.state == "released" and store.read("bank/transfer/INV-7")["to"] == "DE00 7777"
 
@@ -149,7 +149,7 @@ def test_rejected_approval_blocks(gated):
     store, _, esc, act, _, wd = gated
     act("records", writes=[("vendor/V42", {"iban": "DE00 7777"})])
     act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 7777", "amount": 500})])
-    main(["reject", str(wd), "payment/INV-7"])
+    main(["reject", str(wd), "payment/INV-7", "--version", "1"])
     idle(act, 2)
     assert esc.holds[0].state == "blocked" and "rejected" in esc.holds[0].reason
     assert not store.exists("bank/transfer/INV-7")
@@ -174,3 +174,45 @@ def test_recall_of_a_transfer_released_before_the_incident(gated):
     rec = [e for e in log.events() if e.tool == "escrow_recalled"]
     assert len(rec) == 1 and rec[0].write_set[0]["key"] == "bank/transfer/INV-7"
     assert esc.recall(store, {pay.seq}) == []  # only once
+
+
+# ---- TASK-320 (audit F-3a, F-4): approvals bind to one version; a bad line is ignored, never fatal
+def test_approval_binds_to_one_version_and_bad_lines_are_ignored(gated):
+    store, log, esc, act, _, wd = gated
+    act("records", writes=[("vendor/V42", {"iban": "DE00 7777"})])
+    act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 7777", "amount": 500})])
+    (wd / "approvals.jsonl").write_text('{"key": "payment/INV-7", "decision": "approve"}\n'  # no version: ignored
+                                        '{"key": "payment/INV-7",, broken\n[1, 2]\n"text"\n', encoding="utf-8")
+    idle(act, 3)
+    assert esc.holds[0].state == "held"  # neither approved nor crashed
+    with open(wd / "approvals.jsonl", "a", encoding="utf-8") as f:
+        f.write('{"key": "payment/INV-7", "decision": "approve", "version": 1}\n')
+    idle(act, 1)
+    assert esc.holds[0].state == "released"
+    act("records", writes=[("vendor/V42", {"iban": "DE00 8888"})])  # payee changes again
+    act("payments", reads=["vendor/V42"], writes=[("payment/INV-7", {"to": "DE00 8888", "amount": 500})])
+    idle(act, 3)
+    assert [(h.version, h.state) for h in esc.holds] == [(1, "released"), (2, "held")]  # v1's approval is not v2's
+
+
+def test_cli_binds_to_the_latest_version_in_the_workdir(tmp_path):
+    from causeway.escrow import decision, main
+    st = StateStore(str(tmp_path / "state.db"))
+    st.write("payment/INV-7", {"to": "A"}, agent="payments")
+    st.write("payment/INV-7", {"to": "B"}, agent="payments")
+    st.close()
+    assert main(["approve", str(tmp_path), "payment/INV-7"]) == 0
+    assert decision(tmp_path / "approvals.jsonl", "payment/INV-7", 2) == "approve"
+    assert decision(tmp_path / "approvals.jsonl", "payment/INV-7", 1) is None
+    with pytest.raises(SystemExit):
+        main(["approve", str(tmp_path), "undo/INC-1"])  # plan revisions must be named
+    with pytest.raises(SystemExit):
+        main(["approve", str(tmp_path), "payment/INV-404"])
+
+
+def test_approval_version_must_be_an_integer(tmp_path):
+    from causeway.escrow import decision
+    f = tmp_path / "approvals.jsonl"
+    f.write_text('{"key": "payment/INV-7", "decision": "approve", "version": true}\n'
+                 '{"key": "payment/INV-7", "decision": "approve", "version": 1.0}\n', encoding="utf-8")
+    assert decision(f, "payment/INV-7", 1) is None

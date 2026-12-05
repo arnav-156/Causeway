@@ -79,15 +79,7 @@ class Escrow:
         return f"{', '.join(changed)} differs from the trusted starting record" if changed else ""
 
     def _decision(self, h):
-        """Latest approve/reject for this hold's key in the approvals file, or None."""
-        if not self.approvals_path or not Path(self.approvals_path).exists():
-            return None
-        found = None
-        for line in Path(self.approvals_path).read_text(encoding="utf-8").splitlines():
-            d = json.loads(line) if line.strip() else {}
-            if d.get("key") == h.key and d.get("version", h.version) == h.version:
-                found = d.get("decision")
-        return found
+        return decision(self.approvals_path, h.key, h.version)
 
     def _tainted(self):
         seeds = sorted({a.seq for a in self.alerts()})
@@ -153,16 +145,48 @@ class Escrow:
         return [h for h in self.holds if h.state == "released" and h.seq in tainted]
 
 
+def decision(approvals_path, key, version):
+    """Latest approve/reject for (key, version) in an approvals JSONL file, or None. An approval binds to one version
+    (TASK-320): a line without a version, a malformed line or an unknown decision is ignored, never fatal."""
+    path = Path(approvals_path) if approvals_path else None
+    found = None
+    for line in (path.read_text(encoding="utf-8", errors="replace").splitlines() if path and path.exists() else []):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        v = d.get("version") if isinstance(d, dict) else None
+        if type(v) is int and v == version and d.get("key") == key and d.get("decision") in ("approve", "reject"):
+            found = d["decision"]
+    return found
+
+
 def main(argv=None):
-    """python -m causeway.escrow approve|reject WORKDIR KEY [--version N]: record a decision on a payment held for approval."""
+    """python -m causeway.escrow approve|reject WORKDIR KEY [--version N]: record a decision on an item held for approval.
+    Without --version a payment key is bound to its latest version in WORKDIR/state.db at the moment the command runs
+    (pass the version from the escrow_awaiting_approval event to approve exactly what was reviewed); an undo plan
+    (undo/INC-n) needs the revision printed in its plan file."""
     ap = argparse.ArgumentParser(description=main.__doc__)
     ap.add_argument("decision", choices=("approve", "reject")); ap.add_argument("workdir"); ap.add_argument("key")
     ap.add_argument("--version", type=int)
     a = ap.parse_args(argv)
-    d = {"key": a.key, "decision": a.decision} | ({"version": a.version} if a.version else {})
+    if a.version is None:
+        state = Path(a.workdir) / "state.db"
+        if a.key.startswith("undo/") or not state.exists():
+            ap.error("--version is required here (see the plan file or the escrow_awaiting_approval event)")
+        from causeway.state_store import StateStore
+        st = StateStore(str(state))
+        try:
+            history = st.history(a.key)
+        finally:
+            st.close()
+        if not history:
+            ap.error(f"no record {a.key!r} in {state}")
+        a.version = history[-1].version
+    d = {"key": a.key, "decision": a.decision, "version": a.version}
     with open(Path(a.workdir) / "approvals.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(d) + "\n")
-    print(f"{a.decision}: {a.key}")
+    print(f"{a.decision}: {a.key} v{a.version}")
     return 0
 
 

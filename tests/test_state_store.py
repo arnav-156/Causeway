@@ -138,3 +138,23 @@ def test_unknown_version_and_missing_delete_raise(store):
         store.restore("k", 9)
     with pytest.raises(KeyError):
         store.delete("never-written")
+
+
+def test_concurrent_writers_in_two_processes_lose_no_version(tmp_path):
+    """TASK-322 (audit F-6): version allocation is atomic across processes (backend servers share the file)."""
+    import subprocess
+    import sys
+    db = str(tmp_path / "s.db")
+    StateStore(db).close()
+    code = ("import sys; from causeway.state_store import StateStore; s = StateStore(sys.argv[1]); "
+            "[s.write('k', i, agent=sys.argv[2]) for i in range(150)]; s.close()")
+    import os
+    from pathlib import Path
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    procs = [subprocess.Popen([sys.executable, "-c", code, db, f"p{i}"], stderr=subprocess.PIPE, text=True, env=env)
+             for i in range(2)]
+    errs = [p.communicate(timeout=120)[1] for p in procs]
+    assert [p.returncode for p in procs] == [0, 0], errs
+    s = StateStore(db)
+    assert [v.version for v in s.history("k")] == list(range(1, 301))
+    s.close()

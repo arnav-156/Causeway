@@ -1,6 +1,6 @@
 {
   "graph": "requirements",
-  "version": 5,
+  "version": 6,
   "description": "Goals, requirements and constraints. Scope comes from the abstract (DEC-004); report-only ideas live in the context registry as proposals.",
   "nodes": [
     {
@@ -118,9 +118,10 @@
       "id": "REQ-008",
       "type": "requirement",
       "label": "Undo planner: mark restore / re-run / keep, show dry run before applying; leave work off the path alone",
-      "status": "implemented",
+      "status": "verified",
       "evidence": [
-        "FACT-013"
+        "FACT-013",
+        "VER-055"
       ]
     },
     {

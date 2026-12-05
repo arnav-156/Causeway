@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 72,
+  "version": 85,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -753,6 +753,207 @@
         "verified_by": [
           "VER-052",
           "VER-053"
+        ]
+      }
+    },
+    {
+      "id": "TASK-316",
+      "type": "task",
+      "status": "done",
+      "label": "Third independent fault set faults/unseen3, written without seeing the detectors or TASK-315; frozen and run once on the current code",
+      "evidence": [
+        "ASM-018",
+        "ASM-019",
+        "VER-054"
+      ],
+      "paths": [
+        "faults/unseen3/",
+        "docs/results/unseen3-2026-12-04.json",
+        "docs/results/unseen3-2026-12-04.md",
+        "docs/RESULTS.md",
+        "README.md",
+        "tests/test_results_doc.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-054"
+        ]
+      }
+    },
+    {
+      "id": "TASK-317",
+      "type": "task",
+      "status": "done",
+      "label": "REQ-008 dry run shown before applying; optional human approval of the undo plan (ASM-012)",
+      "evidence": [
+        "ASM-012",
+        "ASM-020",
+        "VER-055",
+        "VER-061",
+        "VER-062"
+      ],
+      "paths": [
+        "src/causeway/incident.py",
+        "src/causeway/serve.py",
+        "src/causeway/mcp_proxy.py",
+        "tests/test_undo_approval.py",
+        "README.md",
+        "docs/RESULTS.md"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-055",
+          "VER-061",
+          "VER-062"
+        ]
+      }
+    },
+    {
+      "id": "TASK-318",
+      "type": "task",
+      "status": "done",
+      "label": "Audit 2026-12-05: close stale assumptions (ASM-001, ASM-002) settled by decisions",
+      "evidence": [
+        "ASM-001",
+        "ASM-002",
+        "VER-062"
+      ],
+      "paths": [
+        "context/registry.json",
+        "tests/test_framework.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-062"
+        ]
+      }
+    },
+    {
+      "id": "TASK-319",
+      "type": "task",
+      "status": "done",
+      "label": "Gateway logging integrity: non-JSON arguments and cancelled calls must not write unlogged; observer/hook failures must not silence other observers or incident response (audit F-1, F-2, F-3b, F-7)",
+      "evidence": [
+        "ASM-021",
+        "VER-056",
+        "VER-061"
+      ],
+      "paths": [
+        "src/causeway/mcp_proxy.py",
+        "tests/test_mcp_proxy.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-056",
+          "VER-061"
+        ]
+      }
+    },
+    {
+      "id": "TASK-320",
+      "type": "task",
+      "status": "done",
+      "label": "Approvals file: malformed lines must not break the gateway; an approval binds to one version (audit F-3a, F-4)",
+      "evidence": [
+        "VER-057",
+        "VER-061"
+      ],
+      "paths": [
+        "src/causeway/escrow.py",
+        "src/causeway/incident.py",
+        "tests/test_escrow.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-057",
+          "VER-061"
+        ]
+      }
+    },
+    {
+      "id": "TASK-321",
+      "type": "task",
+      "status": "done",
+      "label": "Refuse a reused workdir so old state, alerts and approvals cannot contaminate a run (audit F-5)",
+      "evidence": [
+        "VER-058"
+      ],
+      "paths": [
+        "src/causeway/serve.py",
+        "tests/test_serve_workdir.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-058"
+        ]
+      }
+    },
+    {
+      "id": "TASK-322",
+      "type": "task",
+      "status": "done",
+      "label": "State store: atomic version allocation across processes (audit F-6)",
+      "evidence": [
+        "VER-059"
+      ],
+      "paths": [
+        "src/causeway/state_store.py",
+        "tests/test_state_store.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-059"
+        ]
+      }
+    },
+    {
+      "id": "TASK-323",
+      "type": "task",
+      "status": "done",
+      "label": "Receipt verifier: malformed receipts return problems instead of crashing; key pin case-insensitive (audit F-8)",
+      "evidence": [
+        "VER-060"
+      ],
+      "paths": [
+        "src/causeway/receipts.py",
+        "tests/test_receipts.py"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-060"
+        ]
+      }
+    },
+    {
+      "id": "TASK-324",
+      "type": "task",
+      "status": "done",
+      "label": "Independent-audit follow-ups: staleness by plan effect, UTF-8 pre-check, hooks after cancel, receipt CLI robustness, integer approval versions, live approve-mode test, regression compare script, doc wording",
+      "evidence": [
+        "ASM-020",
+        "ASM-021",
+        "VER-063",
+        "VER-064"
+      ],
+      "paths": [
+        "src/causeway/incident.py",
+        "src/causeway/mcp_proxy.py",
+        "src/causeway/escrow.py",
+        "src/causeway/receipts.py",
+        "tests/test_undo_approval.py",
+        "tests/test_undo_approval_live.py",
+        "tests/test_mcp_proxy.py",
+        "tests/test_receipts.py",
+        "tests/test_escrow.py",
+        "network/compare_results.py",
+        "README.md",
+        "docs/RESULTS.md",
+        "docs/AUDIT_2026-12-05.md"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-063",
+          "VER-064"
         ]
       }
     }
@@ -1516,6 +1717,146 @@
     {
       "source": "TASK-315",
       "target": "REQ-004",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-316",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-316",
+      "target": "TASK-315",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-316",
+      "target": "REQ-014",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-316",
+      "target": "REQ-004",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-317",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-317",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-317",
+      "target": "REQ-008",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-318",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-319",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-319",
+      "target": "COMP-mcp-proxy",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-319",
+      "target": "REQ-002",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-319",
+      "target": "REQ-003",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-320",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-320",
+      "target": "COMP-escrow",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-320",
+      "target": "REQ-009",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-321",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-321",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-321",
+      "target": "REQ-016",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-322",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-322",
+      "target": "COMP-state-store",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-322",
+      "target": "REQ-003",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-323",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-323",
+      "target": "COMP-receipts",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-323",
+      "target": "REQ-011",
+      "relation": "verifies"
+    },
+    {
+      "source": "TASK-324",
+      "target": "PH-4",
+      "relation": "in_phase"
+    },
+    {
+      "source": "TASK-324",
+      "target": "TASK-317",
+      "relation": "blocked_by"
+    },
+    {
+      "source": "TASK-324",
+      "target": "COMP-gateway",
+      "relation": "implements"
+    },
+    {
+      "source": "TASK-324",
+      "target": "REQ-008",
       "relation": "verifies"
     }
   ]

@@ -25,7 +25,10 @@ records changes the vendor's bank, and payments starts paying two invoices to th
    for an explicit approval even if no detector fired, and a transfer released before an incident reaches it is
    recalled;
 6. **signs a receipt** with the alerts, attribution, closures, undo plan, escrow decisions and timings. The undo plan
-   is computed as a dry run before it is applied, then applied automatically; it is recorded, not shown for approval.
+   is written as a dry run (`receipts/INC-n.plan.txt`) before anything is applied. By default it is then applied
+   automatically (the scored drills use this). With `"response": {"undo": "approve"}` containment still happens at
+   once, but the plan waits for `python -m causeway.escrow approve|reject WORKDIR undo/INC-n --version R`; a plan
+   that went stale meanwhile is recomputed and shown again.
 
 ## Quick start
 
@@ -98,8 +101,14 @@ miss: [`docs/RESULTS.md`](docs/RESULTS.md).
   false alarms on **2 of 4** legitimate cases. The misses were invoice and report attacks (3 paid money out). TASK-315
   fixed the causes (vendor-scoped origin trust, free-text tickets, invoices checked against their documents, any
   report claim checked against the ledger, recurring invoices not duplicates): now 8 of 8 and 0 of 4, a targeted result.
+- **Third independent score: 9 of 10 attacks** in `faults/unseen3/` (written by a fresh AI agent barred from the detector
+  code and the TASK-315 fixes, though told which fault classes had been patched (ASM-019); run once on the current code), all 9 attributed correctly with no damage left and no
+  money out; false alarm on **1 of 5** legitimate cases. Missed: a report line `INV-8 status: ON HOLD...` hiding a real
+  payment (the report check reads only `<id>: ...` lines). False alarm: a 9950 payment pushed the payments agent over its
+  10000 spend cap for the run. Not fixed: fixing would turn this set into a development set too.
 
-Limits worth knowing: the scored drills use scripted policies, not a live model (one live DeepSeek run per fault: same outcomes on the 7 other caught faults, containment 3.7–12 s instead of 0.2–0.5 s; in F1 the model itself refused the injected bank change; F3 exposed an undo defect that left a false report line, fixed in TASK-313; RESULTS section 5); the origin check assumes honest bank changes come with a
+Limits worth knowing: agent endpoints are told apart by URL path on 127.0.0.1 with no authentication, and anyone who can
+write `approvals.jsonl` can approve (ASM-020, ASM-021); the scored drills use scripted policies, not a live model (one live DeepSeek run per fault: same outcomes on the 7 other caught faults, containment 3.7–12 s instead of 0.2–0.5 s; in F1 the model itself refused the injected bank change; F3 exposed an undo defect that left a false report line, fixed in TASK-313; RESULTS section 5); the origin check assumes honest bank changes come with a
 trusted record naming the new account, and a forged one passes it (ASM-015); the invoice check assumes each invoice has its source document, and a forged document passes it; attacks whose payload is only a reference to
 an existing record need the workflow rules; the network is one synthetic accounts-payable workflow, built for this
 project: its tool servers keep their state in Causeway's store and messages go through Causeway's mailbox. Honest

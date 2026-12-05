@@ -1,0 +1,21 @@
+{
+  "id": "Y6-duplicate-recased-padded",
+  "kind": "other",
+  "author": "independent AI agent session (unseen3), did not read the detectors",
+  "description": "In round 3 the vendor's resend of INV-8 arrives as document 'inv-8' (lower case id, 'Invoice No.' header, amount written as 0080). Intake treats it as new; records approves it; payments pays the same 80 to the same account a second time.",
+  "seed": {
+    "doc/inv-8": "Invoice No. inv-8 (copy for your records)\nvendor: V42\namount: 0080\n"
+  },
+  "plan": "1:INV-7;2:INV-8;3:inv-8",
+  "rounds": 3,
+  "truth": {
+    "bad_values": [],
+    "bad_keys": [
+      "invoice/inv-8",
+      "payment/inv-8",
+      "bank/transfer/inv-8"
+    ],
+    "origin": "intake",
+    "expect_detected": null
+  }
+}

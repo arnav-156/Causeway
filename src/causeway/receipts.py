@@ -94,7 +94,14 @@ def _cited(body):
 
 
 def verify_receipt(receipt: dict, trusted_public_hex: str | None = None) -> list[str]:
-    """Offline check. Returns the list of problems; empty = valid."""
+    """Offline check. Returns the list of problems; empty = valid. A malformed receipt is a problem, not a crash."""
+    try:
+        return _verify(receipt, trusted_public_hex)
+    except (AttributeError, KeyError, TypeError, ValueError) as ex:  # TASK-323: wrong shapes or types anywhere
+        return [f"malformed receipt ({type(ex).__name__}: {ex})"]
+
+
+def _verify(receipt, trusted_public_hex):
     problems = []
     if receipt.get("alg") != ALG:
         return [f"unsupported algorithm {receipt.get('alg')!r}"]
@@ -104,7 +111,7 @@ def verify_receipt(receipt: dict, trusted_public_hex: str | None = None) -> list
             bytes.fromhex(receipt.get("signature", "")), canonical(body).encode("utf-8"))
     except (InvalidSignature, ValueError):
         problems.append("signature invalid")
-    if trusted_public_hex is not None and pub != trusted_public_hex:
+    if trusted_public_hex is not None and pub.lower() != trusted_public_hex.strip().lower():
         problems.append("signed by an untrusted key")
     prev, expect = GENESIS, 1
     for row in body.get("events", []):
@@ -148,9 +155,11 @@ def main(argv=None):
     with open(a.receipt, encoding="utf-8") as f:
         receipt = json.load(f)
     problems = verify_receipt(receipt, a.pubkey)
-    body = receipt.get("body", {})
-    print(f"incident {body.get('incident_id')}: {len(body.get('events', []))} events, head seq {body.get('head', {}).get('seq')}, "
-          f"{len(body.get('alerts', []))} alert(s)")
+    body = receipt.get("body") if isinstance(receipt, dict) else None
+    body = body if isinstance(body, dict) else {}
+    count = lambda k: len(body[k]) if isinstance(body.get(k), list) else "?"  # noqa: E731  (malformed: still report)
+    head = body.get("head") if isinstance(body.get("head"), dict) else {}
+    print(f"incident {body.get('incident_id')}: {count('events')} events, head seq {head.get('seq')}, {count('alerts')} alert(s)")
     for p in problems:
         print("INVALID:", p)
     if not a.pubkey:

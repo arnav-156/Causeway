@@ -9,6 +9,12 @@
   here: TASK-107, TASK-201..203, TASK-206).
 - Identity parameters (e.g. mailbox sender/reader) are hidden from agents and filled in from the endpoint.
 
+- A call, once accepted, runs to completion and is logged even if the client cancels it (TASK-319): it runs in
+  its own task, so a cancelled request cannot leave a backend write that no event records.
+- Arguments that are not plain JSON (NaN, Infinity, 1e400) are refused before forwarding: the log could not
+  record them, so the call must not happen (TASK-319).
+- A failing observer or after-call hook is logged as a 'causeway' effect and does not stop the others.
+
 ponytail: calls are serialised (one in flight) so store changes map to exactly one call; this matches the
 seeded single-runner drills (PROP-007). Per-call store sessions would be needed for parallel agents.
 """
@@ -22,7 +28,7 @@ from mcp import ClientSession, StdioServerParameters, stdio_client, types
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from causeway.provenance_log import read_entry, write_entry
+from causeway.provenance_log import canonical, read_entry, write_entry
 from causeway.state_store import StateStore
 
 
@@ -52,6 +58,8 @@ class Gateway:
         self.after_call = list(after_call)
         self.sessions, self.owner, self.tools = {}, {}, []
         self._lock = asyncio.Lock()
+        self._inflight = set()  # accepted calls still running (kept referenced until done)
+        self.tick_s = None  # if set, after-call hooks also run every tick_s seconds while idle (see tick)
 
     async def connect(self, stack: contextlib.AsyncExitStack):
         for name, (cmd, extra_env) in self.backends.items():
@@ -86,11 +94,49 @@ class Gateway:
         args = dict(args or {})
         if name in self.identity_params:
             args[self.identity_params[name]] = agent  # identity from the endpoint, overriding anything sent
+        task = self._keep(asyncio.ensure_future(self._call(agent, name, args)))
+        try:
+            result, event = await asyncio.shield(task)  # a cancelled caller leaves the call to finish and be logged
+        except asyncio.CancelledError:  # its hooks (incident response) still run once it is done
+            task.add_done_callback(lambda _: self._keep(asyncio.ensure_future(self.tick())))
+            raise
+        await self._hooks()
+        return result, event
+
+    def _keep(self, task):
+        self._inflight.add(task)
+        task.add_done_callback(self._inflight.discard)
+        return task
+
+    async def tick(self):
+        """Run the after-call hooks without a call, e.g. so an undo approved while the network is idle is applied."""
+        async with self._lock:
+            pass  # holding it once means no call is in flight; the hooks start before any waiting call resumes
+        await self._hooks()
+
+    async def _hooks(self):
+        for hook in self.after_call:  # may call back into the gateway (re-runs), so not under the lock
+            try:
+                await hook(self)
+            except Exception as ex:
+                self._fault("after_call", hook, ex)
+
+    def _fault(self, where, fn, ex):
+        self.log.append("causeway", "effect", tool=f"{where}_error",
+                        args={"hook": getattr(fn, "__qualname__", type(fn).__name__), "error": f"{type(ex).__name__}: {ex}"[:500]})
+
+    async def _call(self, agent, name, args):
         async with self._lock:
             lease = self.lease_of(agent) if self.lease_of else None
             rev, mark = self.store.head_rev(), self.store.read_mark()
             outcome, result = "ok", None
+            logged = args
             try:
+                try:
+                    canonical(args).encode("utf-8")  # exactly what log.append will need (lone surrogates fail here)
+                except (TypeError, ValueError) as ex:
+                    logged = {"not_json": repr(args)[:1000]}
+                    raise Refused(f"arguments are not plain JSON ({ex})") from None
                 if name not in self.owner:
                     raise Refused(f"unknown tool {name!r}")
                 for guard in self.guards:
@@ -105,13 +151,14 @@ class Gateway:
             writes = self.store.versions_since(rev)
             reads = self.store.reads_since(mark)
             kind = ("msg" if name in self.msg_tools else "write" if writes else "read" if reads else "call")
-            event = self.log.append(agent, kind, tool=name, args=args, outcome=outcome, lease=lease,
+            event = self.log.append(agent, kind, tool=name, args=logged, outcome=outcome, lease=lease,
                                     read_set=[read_entry(k, v) for k, v in reads],
                                     write_set=[write_entry(v) for v in writes])
             for observe in self.observers:  # detectors see each event in order, before the next call
-                observe(event, self.store)
-        for hook in self.after_call:  # may call back into the gateway (re-runs), so not under the lock
-            await hook(self)
+                try:
+                    observe(event, self.store)
+                except Exception as ex:  # one failing observer must not silence the others or the response
+                    self._fault("observer", observe, ex)
         return result, event
 
 
@@ -134,6 +181,13 @@ def build_app(gateway: Gateway, agents):
                 await gateway.connect(stack)
                 for m in managers.values():
                     await stack.enter_async_context(m.run())
+                if gateway.tick_s:
+                    async def ticker():
+                        while True:
+                            await asyncio.sleep(gateway.tick_s)
+                            await gateway.tick()
+                    ticking = asyncio.create_task(ticker())
+                    stack.callback(ticking.cancel)
                 while True:
                     msg = await receive()
                     if msg["type"] == "lifespan.startup":

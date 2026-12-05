@@ -10,7 +10,8 @@ State, provenance log and leases go to DIR (state.db, provenance.db, leases.db).
 to the state store before any agent connects (as agent "seed"; they are the world's starting state, not
 events). Every configured agent gets a lease; the mailbox is always attached. Detector alerts go to
 DIR/alerts.jsonl. With "response", incidents are handled automatically and signed receipts go to
-DIR/receipts/ (signing key DIR/gateway.key; public key in DIR/gateway.pub).
+DIR/receipts/ (signing key DIR/gateway.key; public key in DIR/gateway.pub); "response": {"undo": "approve"} makes
+each undo plan wait for a human decision in DIR/approvals.jsonl (TASK-317). DIR must not hold an earlier run (TASK-321).
 """
 import argparse
 import json
@@ -28,9 +29,15 @@ from causeway.receipts import Signer
 from causeway.state_store import StateStore
 
 
+RUN_FILES = ("state.db", "provenance.db", "leases.db", "alerts.jsonl", "approvals.jsonl", "receipts")
+
+
 def build(config_path, workdir):
     config_path, workdir = Path(config_path).resolve(), Path(workdir)
     cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    leftovers = [n for n in RUN_FILES if (workdir / n).exists()]
+    if leftovers:  # TASK-321: old state, alerts or approvals would leak into this run and its scores
+        raise SystemExit(f"workdir {workdir} already holds a run ({', '.join(leftovers)}); use a fresh directory")
     workdir.mkdir(parents=True, exist_ok=True)
     state = workdir / "state.db"
     store = StateStore(str(state))
@@ -55,9 +62,12 @@ def build(config_path, workdir):
     if "response" in cfg:
         signer = Signer.load_or_create(str(workdir / "gateway.key"))
         (workdir / "gateway.pub").write_text(signer.public_hex, encoding="utf-8")
-        responder = Responder(monitor, leases, escrow, signer, workdir / "receipts", msg_tools=MSG_TOOLS, **cfg["response"])
+        responder = Responder(monitor, leases, escrow, signer, workdir / "receipts", msg_tools=MSG_TOOLS,
+                              approvals_path=workdir / "approvals.jsonl", **cfg["response"])
         gateway.after_call.append(responder)
         gateway.guards.append(responder.guard)
+        if responder.undo == "approve":
+            gateway.tick_s = 1.0  # decisions on pending undo plans are read even while no agent is calling
     return gateway, agents
 
 

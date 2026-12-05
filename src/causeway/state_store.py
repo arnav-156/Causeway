@@ -81,6 +81,7 @@ class StateStore:
             raise ValueError("key must be a non-empty string")
         encoded = None if deleted else _dump(value)  # validate before touching the database
         with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")  # TASK-322: read-then-insert is atomic across processes too
             last = self._db.execute(
                 "SELECT version, value, deleted FROM versions WHERE key=? ORDER BY version DESC LIMIT 1", (key,)
             ).fetchone()

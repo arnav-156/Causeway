@@ -104,3 +104,33 @@ def test_offline_cli(receipt, tmp_path):
     ok, ko = run(good), run(bad)
     assert ok.returncode == 0 and "receipt: VALID" in ok.stdout
     assert ko.returncode == 1 and "signature invalid" in ko.stdout
+
+
+@pytest.mark.parametrize("mangle", [
+    lambda r: r.__setitem__("signature", 12345),                       # wrong type
+    lambda r: r["body"]["events"][0].pop("body"),                      # event row without body
+    lambda r: r["body"]["alerts"][0].pop("seq"),                       # alert without seq
+    lambda r: r["body"].__setitem__("events", "not a list of rows"),
+], ids=["signature-number", "event-no-body", "alert-no-seq", "events-string"])
+def test_malformed_receipt_is_invalid_not_a_crash(receipt, mangle):
+    """TASK-323 (audit F-8)."""
+    r = receipt[0]
+    bad = copy.deepcopy(r)
+    mangle(bad)
+    assert verify_receipt(bad)  # some problem reported, no exception
+    assert verify_receipt(["not", "a", "receipt"])[0].startswith("malformed receipt")
+
+
+def test_pinned_key_compared_case_insensitively(receipt):
+    r, pub = receipt[0], receipt[1].public_hex
+    assert verify_receipt(r, pub.upper()) == [] and verify_receipt(r, " " + pub + "\n") == []
+
+
+def test_offline_cli_reports_malformed_receipt_without_crashing(receipt, tmp_path):
+    t = copy.deepcopy(receipt[0])
+    t["body"]["head"], t["body"]["events"] = 5, 7
+    f = tmp_path / "mangled.json"
+    f.write_text(json.dumps(t))
+    out = subprocess.run([sys.executable, "-m", "causeway.receipts", "verify", str(f)], capture_output=True, text=True,
+                         env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")})
+    assert out.returncode == 1 and "receipt: INVALID" in out.stdout and "Traceback" not in out.stderr
