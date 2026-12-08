@@ -119,7 +119,7 @@ def main(argv=None):
     os.environ["PYDANTIC_AI_NO_BANNER"] = "1"
     port = free_port()
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-    gpy = Path(a.gateway_python).resolve()
+    gpy = Path(a.gateway_python).absolute()  # not resolve(): a venv python is a symlink on Linux; resolving it leaves the venv
     if not gpy.exists() and gpy.with_suffix(".exe").exists():  # Windows venv interpreter
         gpy = gpy.with_suffix(".exe")
     gw = subprocess.Popen([str(gpy), "-m", "causeway.serve", str(Path(a.config).resolve()),
