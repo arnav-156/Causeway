@@ -77,6 +77,15 @@ network/.venv/Scripts/python network/run_network.py --gateway-python .venv/Scrip
 network/.venv/Scripts/python network/faults.py run faults/F1-injected-invoice.json --gateway-python .venv/Scripts/python --workdir live-F1 --model deepseek:deepseek-chat
 ```
 
+Hosted MCP server for the jury (TASK-325): `python -m causeway.demo_server` serves one MCP endpoint (Streamable
+HTTP) whose tools run drills live: `list_scenarios`, `run_scenario` (any fault set, any strategy), `try_attack` (a
+hidden invoice note and/or a compromised agent's tool calls), `verify_receipt` (optionally on a tampered copy) and
+`compare_strategies` (recorded unseen3 results). It needs `CAUSEWAY_DEMO_TOKEN` (24+ letters, digits, `-`, `_`),
+sent as `Authorization: Bearer <token>` on `/mcp` or in the path, `/<token>/mcp`. `Dockerfile` and `render.yaml`
+deploy it on Render; `mcp-config.example.json` is the client config template (keep the filled-in copy,
+`mcp-config.json`, out of git). Locally: `PYTHONPATH=src .venv/Scripts/python -m causeway.demo_server --no-auth`,
+then connect to `http://127.0.0.1:8000/mcp`.
+
 The results below all come from scripted agents.
 
 ## Results

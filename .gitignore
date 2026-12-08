@@ -7,3 +7,4 @@ state/reports/
 .venv*/
 spikes/**/*.jsonl
 live-*/
+mcp-config.json

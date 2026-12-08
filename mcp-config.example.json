@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "causeway": {
+      "type": "http",
+      "url": "https://YOUR-SERVICE.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_TOKEN"
+      }
+    }
+  },
+  "url_only_clients": {
+    "note": "For clients that take only a URL (e.g. a claude.ai custom connector, no OAuth): the token goes in the path.",
+    "url": "https://YOUR-SERVICE.onrender.com/YOUR_TOKEN/mcp"
+  },
+  "about": {
+    "transport": "Streamable HTTP (MCP), stateless, JSON responses",
+    "health_check": "https://YOUR-SERVICE.onrender.com/health (no token; returns ok)",
+    "tools": [
+      "list_scenarios: recorded fault drills (attacks and legitimate look-alikes)",
+      "run_scenario: run one drill live (~30 s) against causeway, no_gateway, kill_all or culprit_only",
+      "try_attack: design an attack (hidden invoice note and/or a compromised agent's tool calls) and run it live",
+      "verify_receipt: check a run's signed incident receipt; tamper=true shows a forged copy failing",
+      "compare_strategies: recorded results on 10 independent attacks + 5 legitimate cases"
+    ],
+    "first_call_after_idle": "may take up to a minute while the server wakes up"
+  }
+}

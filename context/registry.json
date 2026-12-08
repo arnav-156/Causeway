@@ -1,5 +1,5 @@
 {
-  "version": 62,
+  "version": 64,
   "description": "Causeway context registry. Kinds: evidence (pinned source file), claim (a source says so; not independently verified), fact (directly observed or authoritative-source statement), assumption, hypothesis, proposal, decision, verified_outcome, contradiction. Never upgrade a claim/assumption to a fact without new evidence or a verified_outcome.",
   "items": [
     {
@@ -2626,6 +2626,32 @@
         "command": ".venv/Scripts/python -m pytest -q -p no:cacheprovider",
         "result": "305 passed in 339.27s (0:05:39)",
         "date": "2026-12-05",
+        "passed": true
+      }
+    },
+    {
+      "id": "ASM-022",
+      "kind": "assumption",
+      "status": "open",
+      "created": "2026-12-08",
+      "refs": [
+        "TASK-325"
+      ],
+      "statement": "The jury's demo server (TASK-325) will be reachable on Render and fit its plan's memory. Not yet verified: it has not been deployed, and the Docker image has not been built locally (that needs package downloads). A drill runs about 8 Python processes; the measured peak working set on Windows was about 600 MB (2026-12-08), so a 512 MB plan may run out of memory. The endpoint is protected by one shared token (Bearer header or URL path); anyone holding the token can run drills, one at a time."
+    },
+    {
+      "id": "VER-065",
+      "kind": "verified_outcome",
+      "created": "2026-12-08",
+      "refs": [
+        "TASK-325",
+        "ASM-022"
+      ],
+      "statement": "Jury MCP server (TASK-325) checked locally, not deployed: tests/test_demo_server.py runs it under uvicorn and drives it with a real MCP client over HTTP (F1 caught and attributed to intake with no money to the bad account; receipt valid, tampered copy invalid; a live insider attack by records caught and attributed to records; a bad tool refused with its reason; /health open, /mcp 401 without or with a wrong token, Bearer header and /<token>/mcp accepted; a non-URL-safe token refused at start). The CLI start with a token answered /health, 401 without a token and listed the 5 tools via the URL-path token. Full suite passes.",
+      "verification": {
+        "command": ".venv/Scripts/python -m pytest -q -p no:cacheprovider (and PYTHONPATH=src .venv/Scripts/python -m pytest -q tests/test_demo_server.py)",
+        "result": "307 passed in 362.16s (0:06:02); tests/test_demo_server.py: 2 passed in 31.32s",
+        "date": "2026-12-08",
         "passed": true
       }
     }

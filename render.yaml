@@ -1,0 +1,12 @@
+# Render blueprint for the jury's MCP server (TASK-325). Render builds the Dockerfile from this repo.
+# A drill runs about 8 Python processes; measured peak was ~600 MB on Windows, so 512 MB plans may run out of memory.
+services:
+  - type: web
+    name: causeway-mcp
+    runtime: docker
+    plan: standard          # 2 GB; change to starter (512 MB) only after a drill has passed there
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: CAUSEWAY_DEMO_TOKEN
+        sync: false          # Render asks for the value when the blueprint is created; letters, digits, - and _ only

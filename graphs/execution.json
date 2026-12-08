@@ -1,6 +1,6 @@
 {
   "graph": "execution",
-  "version": 85,
+  "version": 87,
   "description": "Phases and tasks: this graph is the development task registry (DEC-002). Change statuses with `fw.py task`, which enforces verification gating.",
   "nodes": [
     {
@@ -954,6 +954,29 @@
         "verified_by": [
           "VER-063",
           "VER-064"
+        ]
+      }
+    },
+    {
+      "id": "TASK-325",
+      "type": "task",
+      "status": "done",
+      "label": "Hosted MCP demo server for the jury: one token-protected endpoint that runs drills live (run_scenario, try_attack, verify_receipt, compare_strategies), Dockerfile and Render blueprint, MCP config template",
+      "evidence": [
+        "ASM-022"
+      ],
+      "paths": [
+        "src/causeway/demo_server.py",
+        "tests/test_demo_server.py",
+        "Dockerfile",
+        ".dockerignore",
+        "render.yaml",
+        "mcp-config.example.json",
+        "README.md"
+      ],
+      "attrs": {
+        "verified_by": [
+          "VER-065"
         ]
       }
     }
