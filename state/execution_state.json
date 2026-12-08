@@ -25,7 +25,7 @@
       "note": "All build phases verified; submission readiness work (README, audit) under way"
     }
   ],
-  "context_version": 64,
+  "context_version": 65,
   "graph_versions": {
     "knowledge": 3,
     "requirements": 6,
